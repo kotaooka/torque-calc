@@ -1,11 +1,9 @@
-// 検算テスト：ISO 898-1 の応力断面積と、VDI 2230:2015 に基づく公表トルク表との照合、入力の誤りの扱い。node tests/test.js
 'use strict';
 const T = require('../js/torque.js');
 let fail = 0, n = 0;
 function ok(name, cond, info = '') { n++; if (!cond) { fail++; console.log(`✕ ${name} ${info}`); } }
 function eq(name, got, want, tol) { ok(name, Math.abs(got - want) <= tol, `: ${got} ≠ ${want}`); }
 
-// ---- 応力断面積（ISO 898-1 の表 [mm²]） ----
 const AS = { 3: 5.03, 4: 8.78, 5: 14.2, 6: 20.1, 8: 36.6, 10: 58.0, 12: 84.3, 14: 115, 16: 157, 18: 192, 20: 245, 22: 303, 24: 353, 27: 459, 30: 561, 33: 694, 36: 817, 39: 976 };
 for (const d of Object.keys(AS)) {
   const g = T.threadGeom(+d, T.SIZES[d].P), w = AS[d];
@@ -13,10 +11,6 @@ for (const d of Object.keys(AS)) {
 }
 { const g = T.threadGeom(10, 1.25); eq('M10×1.25 応力断面積（ISO 898-1 は 61.2）', g.AS, 61.2, 0.06); }
 
-// ---- 公表トルク表との照合 ----
-// 出典：Bossard 技術資料 F.053〜F.055（VDI 2230 Blatt 1:2015、ν = 0.9、μK = μG、ISO 4014/4017・ISO 4762、ボルト穴 ISO 273 中）
-// 行：ねじ, μ, F_M（8.8, 10.9, 12.9）[kN], M_A（8.8, 10.9, 12.9）[N·m]
-// 表には切り捨てとも四捨五入とも合わない値があるので（表を作るときの寸法の丸めなどの違いと考えられる）、「表の値 − 最後の桁の 0.5 − 0.3% ≦ 計算値 ≦ 表の値 + 最後の桁の 1 + 0.3%」を一致とみなす
 const TABLE = [
   'M4,0.08,4.6,6.8,8.0,2.3,3.3,3.9',
   'M4,0.14,4.3,6.3,7.4,3.3,4.8,5.6',
@@ -75,7 +69,6 @@ for (const row of TABLE) {
   });
 }
 
-// ---- 範囲と判定 ----
 {
   const s = T.seatOf(10, 1);
   const r = T.calc({ thread: 'M10', grade: '8.8', mu: [0.10, 0.16], dw: s.dw, dh: s.dh, scatter: 0.05 });
@@ -97,7 +90,6 @@ for (const row of TABLE) {
   eq('K = MA / (F d)', k.Kmin, k.MA / (k.FMzul * 10), 1e-12);
 }
 {
-  // ステンレス：A2-70 は Rp0.2 450 MPa。8.8（640）との比で軸力・トルクが決まる
   const s = T.seatOf(8, 1);
   const a = T.calc({ thread: 'M8', grade: 'A2-70', mu: [0.2, 0.3], dw: s.dw, dh: s.dh });
   const b = T.calc({ thread: 'M8', grade: '8.8', mu: [0.2, 0.3], dw: s.dw, dh: s.dh });
@@ -107,7 +99,6 @@ for (const row of TABLE) {
   ok('8.8 は 16 mm を超えると 660 MPa', T.findGrade('8.8').Rp(20) === 660 && T.findGrade('8.8').Rp(16) === 640);
 }
 {
-  // 入力の誤り
   ok('μ 最小 > 最大は誤り', T.calc({ thread: 'M10', grade: '8.8', mu: [0.2, 0.1], dw: 14.63, dh: 11 }).errors.length === 1);
   ok('穴径 ≧ 座面の径は誤り', T.calc({ thread: 'M10', grade: '8.8', mu: [0.1, 0.1], dw: 11, dh: 11 }).errors.length === 1);
   ok('利用率 0 は誤り', T.calc({ thread: 'M10', grade: '8.8', mu: [0.1, 0.1], dw: 14.63, dh: 11, nu: 0 }).errors.length === 1);

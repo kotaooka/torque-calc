@@ -1,19 +1,15 @@
-// 画面処理：入力の読み取り、トルクと軸力の図・トルクの内訳、結果とトルク表の表示、テーマ、オフライン対応
 (function () {
   'use strict';
   const TC = window.TorqueCalc;
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  // 3 桁区切りで d 桁に丸める
   const fmt = (v, d = 0) => !Number.isFinite(v) ? '―' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d });
-  // 有効数字 3 桁（100 以上は整数）
   const sig = v => fmt(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2);
   const pct = v => fmt(v * 100, 1);
   function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2200); }
-  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない環境 */ } } };
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
   const KEY = 'torque-calc-inputs';
-  // 表示の単位（内部はトルク N·mm、力 N）。kgf は 1 kgf = 9.80665 N
   const UNITS = {
     Nm: { tq: 1 / 1000, f: 1 / 1000, uT: 'N·m', uF: 'kN' },
     kgfcm: { tq: 1 / 98.0665, f: 1 / 9.80665, uT: 'kgf·cm', uF: 'kgf' },
@@ -23,7 +19,6 @@
   const TQ = v => v * U().tq, FZ = v => v * U().f;
   const num = s => { const t = String(s ?? '').trim().replace(/[０-９．－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/,/g, ''); return t === '' ? NaN : Number(t); };
 
-  // ---- 状態 ----
   const CALC_DEF = { thr: 'M10', d: '', P: '', gr: '8.8', Rp: '', head: 'hex', dw: '', hole: '1', dh: '', fr: 'std', mu0: '0.12', mu1: '0.12', nu: '90', sc: '5', mode: 'target' };
   const TAB_DEF = { kind: 'M', series: 'coarse', gr: '8.8', hole: '1', nu: '90' };
   let st = store.get(KEY);
@@ -32,7 +27,6 @@
   st.c = { ...CALC_DEF, ...st.c }; st.t = { ...TAB_DEF, ...st.t };
   const save = () => store.set(KEY, st);
 
-  // ---- 選択肢 ----
   const opt = (v, t, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(t)}</option>`;
   const thrOpts = withCustom =>
     `<optgroup label="並目">${TC.THREADS.filter(t => t.coarse).map(t => opt(t.id, `${t.id}（P${t.P}）`)).join('')}</optgroup>` +
@@ -45,16 +39,12 @@
   $('cThr').innerHTML = thrOpts(true);
   $('cGr').innerHTML = grOpts(true);
   $('tGr').innerHTML = grOpts(false);
-  // 摩擦係数の選択肢：0.12（メーカーのトルク表の多くと同じ）、VDI 2230 の区分、直接入力
   const FR_STD = { id: 'std', lo: 0.12, hi: 0.12 };
   $('cFr').innerHTML = opt('std', '0.12（一般的なトルク表と同じ）') + TC.FRICTION.map(f => opt(f.id, `VDI 2230の${f.ja}`)).join('') + opt('custom', '直接入れる');
 
-  // ---- 入力と状態の対応 ----
   const CALC_IN = { cThr: 'thr', cD: 'd', cP: 'P', cGr: 'gr', cRp: 'Rp', cHead: 'head', cDw: 'dw', cHole: 'hole', cDh: 'dh', cFr: 'fr', cMu0: 'mu0', cMu1: 'mu1', cNu: 'nu', cSc: 'sc' };
   const TAB_IN = { tGr: 'gr', tHole: 'hole', tNu: 'nu' };
-  // 呼び径（ねじの選択か直接入力）
   const curD = () => { if (st.c.thr === 'custom') return num(st.c.d); const t = TC.findThread(st.c.thr); return t ? t.d : NaN; };
-  // 規格の座面の径・穴径を入れ直す（六角ボルト・等級を選んでいるとき）
   function syncSeat() {
     const c = st.c, seat = TC.seatOf(curD(), c.hole === 'custom' ? 1 : +c.hole);
     if (c.head === 'hex') c.dw = seat ? String(seat.dw) : '';
@@ -77,7 +67,6 @@
     if (k === 'dh') st.c.hole = 'custom';
     if (k === 'fr') syncFriction();
     if (k === 'mu0' || k === 'mu1') st.c.fr = 'custom';
-    // 入力中の欄は書き換えない（カーソルが飛ぶため）
     if ($(id).tagName === 'SELECT') fillInputs();
     else { $('cHead').value = st.c.head; $('cHole').value = st.c.hole; $('cFr').value = st.c.fr; if (k === 'd') { $('cDw').value = st.c.dw; $('cDh').value = st.c.dh; } }
     save(); render();
@@ -89,7 +78,6 @@
     document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { set(b.dataset.v); save(); render(); }));
     return () => document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get())));
   }
-  // モードのタブ（ヘッダーの nav.tabs。ほかのツールと同じ形）
   const tabBtns = document.querySelectorAll('nav.tabs button');
   tabBtns.forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.tab; save(); render(); window.scrollTo(0, 0); }));
   const tabUpd = () => tabBtns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === st.mode)));
@@ -102,7 +90,6 @@
     segs('tUnit', () => st.unit, v => { st.unit = v; })
   ];
 
-  // ---- SVG の共通部品 ----
   const svgOpen = (W, H, label) => `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(label)}" font-family="${esc(css('--f-ui'))}">`;
   function niceTicks(lo, hi, nt = 5) {
     const span = hi - lo || 1, raw = span / nt, p = 10 ** Math.floor(Math.log10(raw));
@@ -113,7 +100,6 @@
   const NUMF = () => esc(css('--f-num'));
   const tickD = step => (step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
 
-  // ================= 計算 =================
   let res = null; const cCopy = [];
   function readCalc() {
     const c = st.c, bad = new Set(), o = {};
@@ -187,7 +173,6 @@
     drawCurve(r); drawSplit(r); drawResTable(r, tId, gId);
   }
 
-  // スマホ用の要約（狭い画面で、ねじと強度区分の直下に推奨トルクを出す）
   function drawSummary(r) {
     const u = U(), d = TQ(r.Mnom) >= 100 ? 0 : TQ(r.Mnom) >= 10 ? 1 : 2;
     $('cSum').innerHTML = `<span class="lab">${r.mode === 'upper' ? '指示するトルク' : '推奨締付けトルク'}</span>` +
@@ -202,7 +187,6 @@
     $('cMsgs').innerHTML = list.map(([k, t]) => `<div class="msg ${k}">${k === 'err' ? '× ' : k === 'warn' ? '! ' : ''}${esc(t)}</div>`).join('');
   }
 
-  // トルクと軸力の図
   function drawCurve(r) {
     const el = $('cFig'), narrow = el.clientWidth && el.clientWidth < 480;
     const W = narrow ? 420 : 600, H = narrow ? 300 : 320, L = 54, R = 16, T = 18, Bm = 38;
@@ -214,37 +198,30 @@
     const ink = css('--ink'), ink2 = css('--ink2'), mut = css('--muted'), gr = css('--grid'), nf = NUMF(), ng = css('--ng');
     let s = svgOpen(W, H, 'トルクと軸力の関係の図');
     s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - Bm}" fill="${css('--surface')}" stroke="${css('--line')}"/>`;
-    // 締付けトルクの範囲
     if (r.scatter > 0) s += `<rect x="${X(Nm(r.Mmin))}" y="${T}" width="${Math.max(2, X(Nm(r.Mmax)) - X(Nm(r.Mmin)))}" height="${H - T - Bm}" fill="${css('--accent-weak')}"/>`;
-    // 目盛り
     niceTicks(0, ymax, 5).t.forEach(v => { const y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${gr}"/><text x="${L - 6}" y="${y + 4}" font-size="11" fill="${ink2}" text-anchor="end" font-family="${nf}">${esc(fmt(v, tickD(yt0.step)))}</text>`; });
     niceTicks(0, xmax, 5).t.forEach(v => { const x = X(v); s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - Bm}" stroke="${gr}" stroke-opacity=".7"/><text x="${x}" y="${H - Bm + 15}" font-size="11" fill="${ink2}" text-anchor="middle" font-family="${nf}">${esc(fmt(v, tickD(xt0.step)))}</text>`; });
     s += `<text x="${L - 6}" y="12" font-size="10.5" fill="${ink2}" text-anchor="end">${esc(u.uF)}</text>`;
     s += `<text x="${W - R}" y="${H - 4}" font-size="11" fill="${ink2}" text-anchor="end">締付けトルク [${esc(u.uT)}]</text>`;
     s += `<text x="${L + 6}" y="${T + 14}" font-size="11" fill="${ink2}">軸力</text>`;
-    // 降伏する軸力（摩擦が最小・最大で値が違う）
     [[r.FyMin, r.muMin], [r.FyMax, r.muMax]].forEach(([F, m], i) => {
       if (i === 1 && Math.abs(r.FyMax - r.FyMin) < 1) return;
       const y = Y(kN(F));
       s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${ng}" stroke-dasharray="5 3" stroke-opacity="${i ? 0.6 : 1}"/>`;
       s += `<text x="${W - R - 4}" y="${y - 4}" font-size="10.5" fill="${ng}" text-anchor="end">降伏（μ ${m}）</text>`;
     });
-    // トルクと軸力の線（降伏する軸力で止める）
     [[r.muMin, '--s1'], [r.muMax, '--s2']].forEach(([m, c]) => {
       const Fy = kN(r.Fy(m)), Mend = Math.min(xmax, Nm(r.M(r.Fy(m), m)));
       const Fend = kN(r.F(toNmm(Mend), m));
       s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(Mend)}" y2="${Y(Fend)}" stroke="${css(c)}" stroke-width="2.4"/>`;
       if (Fend >= Fy - 1e-6) s += `<circle cx="${X(Mend)}" cy="${Y(Fend)}" r="4" fill="${ng}"/>`;
-      // 線の名前（右端の少し手前）
       const xl = Math.min(Mend, xmax * 0.92), yl = kN(r.F(toNmm(xl), m));
       s += `<text x="${X(xl) - 6}" y="${Y(yl) + (c === '--s1' ? -8 : 16)}" font-size="11" fill="${css(c)}" text-anchor="end" font-family="${nf}">μ ${m}</text>`;
     });
-    // 軸力の範囲（縦の帯と線が交わるところ）を左の目盛りの横に示す
     const yA = Y(kN(r.Fmax)), yB = Y(kN(r.Fmin));
     s += `<rect x="${L + 2}" y="${yA}" width="6" height="${Math.max(2, yB - yA)}" fill="${css('--accent')}" rx="2"/>`;
     s += `<line x1="${L + 8}" x2="${X(Nm(r.Mmax))}" y1="${yA}" y2="${yA}" stroke="${css('--accent')}" stroke-dasharray="2 3"/>`;
     s += `<line x1="${L + 8}" x2="${X(Nm(r.Mmin))}" y1="${yB}" y2="${yB}" stroke="${css('--accent')}" stroke-dasharray="2 3"/>`;
-    // 推奨トルクの点
     const xa = X(Nm(r.MA)), ya = Y(kN(r.FMzul));
     s += `<line x1="${xa}" x2="${xa}" y1="${ya}" y2="${H - Bm}" stroke="${mut}" stroke-dasharray="4 3"/>`;
     s += `<circle cx="${xa}" cy="${ya}" r="5" fill="${css('--surface')}" stroke="${css('--s1')}" stroke-width="2.4"/>`;
@@ -253,7 +230,6 @@
     el.innerHTML = s + '</svg>';
   }
 
-  // トルクの内訳（摩擦が最小・最大）
   function drawSplit(r) {
     const el = $('cSplit'), narrow = el.clientWidth && el.clientWidth < 480;
     const W = narrow ? 420 : 600, L = narrow ? 64 : 76, R = 12, bh = 24, gap = 16, T = 10, H = T + 2 * bh + gap + 12;
@@ -273,7 +249,6 @@
     el.innerHTML = s + '</svg>';
   }
 
-  // 結果の表
   function drawResTable(r, tId, gId) {
     const u = U(), t2 = v => fmt(TQ(v), st.unit === 'kgfm' ? 3 : 2), f2 = v => fmt(FZ(v), st.unit === 'Nm' ? 2 : 0);
     const rows = [
@@ -298,7 +273,6 @@
     rows.forEach(rw => cCopy.push(rw));
   }
 
-  // ================= トルク表 =================
   const MUS = [0.08, 0.10, 0.12, 0.14, 0.16, 0.20, 0.24, 0.30];
   const tCopy = [];
   function renderTable() {
@@ -333,7 +307,6 @@
     }));
   }
 
-  // ---- 表示の切り替え ----
   function render() {
     segUpd.forEach(f => f());
     if (!['calc', 'table', 'explain'].includes(st.mode)) st.mode = 'calc';
@@ -348,14 +321,13 @@
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
     function fallback() {
       const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
-      let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* 失敗 */ }
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) { }
       ta.remove(); toast(ok ? 'コピーしました。Excelに貼り付けられます' : 'コピーできませんでした。表を選んでコピーしてください');
     }
   }
   $('cCopy').addEventListener('click', () => copyRows(cCopy));
   $('tCopy').addEventListener('click', () => copyRows(tCopy));
 
-  // ---- テーマ（QC Workbench の全ツールで共通のキー） ----
   const THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: '表示：自動', light: '表示：ライト', dark: '表示：ダーク' }, THEME_KEY = 'qc-workbench-theme';
   const readTheme = () => { try { const t = localStorage.getItem(THEME_KEY); return THEMES.includes(t) ? t : 'auto'; } catch (e) { return 'auto'; } };
   let theme = readTheme();
@@ -365,22 +337,19 @@
   }
   $('themeBtn').addEventListener('click', () => {
     theme = THEMES[(THEMES.indexOf(theme) + 1) % 3];
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* 保存できない環境 */ }
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { }
     applyTheme(theme);
   });
   window.addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === null) { theme = readTheme(); applyTheme(theme); } });
   applyTheme(theme);
-  // テーマが変わったら図の色を描き直す
   new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => render());
   let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
 
-  // ---- 初期表示 ----
   if (st.c.head === 'hex' || st.c.hole !== 'custom') syncSeat();
   fillInputs(); render();
 
-  // ---- オフライン対応 ----
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').then(reg => {
@@ -388,7 +357,7 @@
           const w = reg.installing; if (!w) return;
           w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('新しい版を取り込みました。開き直すと反映されます'); });
         });
-      }).catch(() => { /* 登録できない環境 */ });
+      }).catch(() => { });
     });
   }
 })();

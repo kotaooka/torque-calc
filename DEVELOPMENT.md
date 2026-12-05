@@ -44,3 +44,42 @@ node tests/test.js    # 不一致があれば終了コード 1
 - **スマホ用の要約**：`#cSum`。760 px 以下だけ表示し、ねじと強度区分の直下に推奨トルクと軸力の範囲を出します
 - **入力の保存**：localStorage のキー `torque-calc-inputs`。読み書きはすべて try/catch で囲み、保存できない環境でも動きます
 - **テーマ**：QC Workbench の全ツールで共通のキー `qc-workbench-theme`
+
+## ツールの使い方
+
+### `tools/screenshots.py`
+
+- README 用のスクリーンショットを撮り直す（docs/screenshots/ に保存）
+
+```
+pip install playwright && python -m playwright install chromium
+npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開したフォルダを FONT_DIR に置く
+python -m http.server 8765   （リポジトリのルートで起動しておく）
+python tools/screenshots.py [FONT_DIR]
+```
+
+- あわせて SNS 共有用の og.png（1200×630、地の色 #1d5c96）をリポジトリのルートに作る
+- 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を手元のフォントで返す
+
+## コードの根拠（規格・資料）
+
+コードの各所が依っている規格・表・資料。`` の中はその根拠を使う宣言。
+
+### `js/app.js`
+
+- `const FR_STD = { id: 'std', lo: 0.12, hi: 0.12 };`：摩擦係数の選択肢：0.12（メーカーのトルク表の多くと同じ）、VDI 2230 の区分、直接入力
+
+### `js/torque.js`
+
+- `(function (root) {`：ボルトの締付けトルクの計算（VDI 2230 Blatt 1:2015 の許容締付け軸力と締付けトルク）。Node でも読み込み可
+- `const SIZES = {`：並目ねじ（ISO 261 / JIS B 0205）：呼び径、ピッチ
+- `const SIZES = {`：dw：六角ボルト（ISO 4014 / ISO 4017）の座面の径の最小（M24 以下は部品等級 A、M27 以上は B）
+- `const SIZES = {`：hole：ボルト穴径（ISO 273 / JIS B 1001）の 1 級（精）・2 級（中）・3 級（粗）
+- `const FINE = [[8, 1], [10, 1.25], [10, 1], [12, 1.5], [12, 1.25], [14,`：細目ねじ（ISO 262 の選択）。座面とボルト穴は同じ呼び径の並目と同じ（ISO 8765 は ISO 4014 と同じ頭部）
+- `function threadGeom(d, P) {`：ねじの基本寸法（ISO 724）と、VDI 2230 で使う応力断面積
+- `const GRADES = [`：鋼：ISO 898-1:2013（JIS B 1051:2014）。ステンレス：ISO 3506-1:2020
+- `const FRICTION = [`：VDI 2230 Blatt 1 表 A5 の摩擦係数の区分（ねじ面・座面）。例は目安
+- `const torqueFactor = (g, mu, DKm) => 0.16 * g.P + 0.58 * g.d2 * mu + D`：トルクと軸力の関係（VDI 2230 式 (R11)、JIS B 1083 と同じ形）：M = F (0.16 P + 0.58 d2 μG + DKm/2 μK)
+- `const stressFactor = (g, mu) => Math.sqrt(1 + 3 * Math.pow(1.5 * g.d2 `：締付け時の相当応力の係数（VDI 2230 式 (R7)、ねじり応力の係数 kτ = 0.5 込み）
+- `const FMzul = preloadAt(g, Rp, nu, muMin);`：推奨トルクは、摩擦が最小のときに許容締付け軸力になるトルク（VDI 2230 の表と同じ考え方）
+- `const K = m => torqueFactor(g, m, DKm) / g.d;`：JIS B 1083 のトルク係数 K = T / (F d)
