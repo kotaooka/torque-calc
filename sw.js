@@ -1,4 +1,4 @@
-const VERSION = 'v1.1.3';
+const VERSION = 'v1.1.4';
 const APP_CACHE = `torque-calc-${VERSION}`;
 const FONT_CACHE = 'torque-calc-fonts';
 
