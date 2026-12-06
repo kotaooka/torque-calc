@@ -1,15 +1,35 @@
-# 締付けトルク計算機（torque-calc）
+<div align="center">
 
-ボルトのねじ・強度区分・摩擦係数から、VDI 2230 の方法で**推奨締付けトルク**と**締付け軸力**を求める Web ツールです。摩擦係数とトルクのばらつきで軸力がどこまで変わるかを図で示し、強度区分ごとのトルク表も出せます。
+<img src="icons/icon-512.png" width="112" alt="">
 
-**https://kotaooka.github.io/torque-calc/**
+<h1>締付けトルク計算機（torque-calc）</h1>
+
+<p><b>ボルトのねじ・強度区分・摩擦係数から、VDI 2230 の方法で推奨締付けトルクと締付け軸力を求める Web ツールです。</b><br>
+摩擦係数とトルクのばらつきで軸力がどこまで変わるかを図で示し、強度区分ごとのトルク表も出せます。</p>
+
+<p>
+<a href="https://kotaooka.github.io/torque-calc/"><b>Web 版を開く</b></a> ·
+<a href="https://kotaooka.github.io/qc-workbench/"><b>QC Workbench</b></a> ·
+<a href="#できること"><b>できること</b></a> ·
+<a href="#計算の検証"><b>計算の検証</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/torque-calc/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/kotaooka/torque-calc/test.yml?branch=main&style=flat&label=tests" alt="tests"></a>
+<img src="https://img.shields.io/badge/PWA-offline-1d5c96?style=flat" alt="PWA offline">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/torque-calc?style=flat&color=1d5c96" alt="License"></a>
+</p>
+
+<p>
+<img src="docs/screenshots/main.png" width="800" alt="計算の画面">
+</p>
+
+</div>
 
 - インストールは不要で、ブラウザで開くだけで使えます
 - **入力したデータやファイルは、この端末の外に送りません**。計算はすべてブラウザの中で行います
 - 画面の字体（BIZ UDPゴシック・IBM Plex Mono）は Google Fonts から読み込むため、開いたときに Google のサーバーへ接続します
 - 一度開けば**オフラインでも動きます**。スマートフォンやPCにアプリとして追加することもできます。スマートフォンでは、ねじと強度区分のすぐ下に推奨トルクを表示します
-
-![計算の画面](docs/screenshots/main.png)
 
 ## できること
 
