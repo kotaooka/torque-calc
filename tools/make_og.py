@@ -7,6 +7,15 @@ NAME = ["締付けトルク", "計算機"]
 SUBTITLE = ["ねじと強度区分から、", "推奨トルクと軸力の範囲を求める"]
 CHIPS = [["VDI 2230", "ISO 898-1", "JIS B 1083"], ["推奨トルク / 軸力", "トルク表"]]
 FIG_W = 400
+LAB = {"F": "軸力", "M": "トルク", "lo": "μ 最小", "hi": "μ 最大"}
+EN = "--en" in sys.argv
+if EN:
+    sys.argv.remove("--en")
+    OUT = "og-en.png"
+    NAME = ["Bolt Tightening", "Torque", "Calculator"]
+    SUBTITLE = ["Recommended torque and clamp force", "range from thread and property class"]
+    CHIPS = [["VDI 2230", "ISO 898-1", "JIS B 1083"], ["Torque / Clamp force", "Torque table"]]
+    LAB = {"F": "Clamp force", "M": "Torque", "lo": "μ min", "hi": "μ max"}
 
 
 def figure(d, font):
@@ -24,10 +33,10 @@ def figure(d, font):
     d.line([(0, base * K), (FIG_W * K, base * K)], fill=(255, 255, 255, 90), width=2 * K)
     d.line([(0, top * K), (0, base * K)], fill=(255, 255, 255, 90), width=2 * K)
     lf = font("Regular", 20)
-    d.text((14 * K, top * K), "軸力", font=lf, fill=SOFT, anchor="lt")
-    d.text((FIG_W * K, (base + 16) * K), "トルク", font=lf, fill=SOFT, anchor="rt")
-    d.text(((FIG_W - 4) * K, (base - s_hi * FIG_W - 14) * K), "μ 最小", font=lf, fill=SOFT, anchor="rb")
-    d.text(((FIG_W - 4) * K, (base - s_lo * FIG_W + 14) * K), "μ 最大", font=lf, fill=SOFT, anchor="rt")
+    d.text((14 * K, top * K), LAB["F"], font=lf, fill=SOFT, anchor="lt")
+    d.text((FIG_W * K, (base + 16) * K), LAB["M"], font=lf, fill=SOFT, anchor="rt")
+    d.text(((FIG_W - 4) * K, (base - s_hi * FIG_W - 14) * K), LAB["lo"], font=lf, fill=SOFT, anchor="rb")
+    d.text(((FIG_W - 4) * K, (base - s_lo * FIG_W + (36 if EN else 14)) * K), LAB["hi"], font=lf, fill=SOFT, anchor="rt")
 
 
 # ---- ここから下は QC Workbench の og 画像で共通（qc-workbench-new-tool の references/images.md） ----

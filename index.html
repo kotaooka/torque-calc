@@ -6,12 +6,16 @@
 <title>ボルト締付けトルク計算ツール｜推奨トルク・軸力・トルク表</title>
 <meta name="description" content="ボルトのねじ・強度区分・摩擦係数から、VDI 2230の方法で推奨締付けトルクと締付け軸力を求める。摩擦とトルクのばらつきによる軸力の範囲、トルク表にも対応">
 <link rel="canonical" href="https://kotaooka.github.io/torque-calc/">
+<link rel="alternate" hreflang="ja" href="https://kotaooka.github.io/torque-calc/">
+<link rel="alternate" hreflang="en" href="https://kotaooka.github.io/torque-calc/en/">
+<link rel="alternate" hreflang="x-default" href="https://kotaooka.github.io/torque-calc/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QC Workbench">
 <meta property="og:title" content="ボルト締付けトルク計算ツール｜推奨トルク・軸力・トルク表">
 <meta property="og:description" content="ボルトのねじ・強度区分・摩擦係数から、VDI 2230の方法で推奨締付けトルクと締付け軸力を求める。摩擦とトルクのばらつきによる軸力の範囲、トルク表にも対応">
 <meta property="og:url" content="https://kotaooka.github.io/torque-calc/">
 <meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
 <meta property="og:image" content="https://kotaooka.github.io/torque-calc/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,6 +30,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "WebApplication", "name": "締付けトルク計算機", "description": "ボルトのねじ・強度区分・摩擦係数から、VDI 2230の方法で推奨締付けトルクと締付け軸力を求める。摩擦とトルクのばらつきによる軸力の範囲、トルク表にも対応", "url": "https://kotaooka.github.io/torque-calc/", "inLanguage": "ja", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}}
+</script>
 <script>
   try { const t = localStorage.getItem("qc-workbench-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) { }
 </script>
@@ -76,7 +83,8 @@ header.top { position: sticky; top: 0; z-index: 5; background: var(--bg); border
 .brand .home { font-size: .78rem; color: var(--muted); text-decoration: none; margin-right: -6px; }
 .brand .home:hover { color: var(--accent); text-decoration: underline; }
 .brand .crumb { font-size: .78rem; color: var(--muted); margin-right: -6px; }
-.brand .theme { margin-left: auto; }
+.brand .acts { margin-left: auto; display: flex; gap: 8px; }
+.brand .lang { text-decoration: none; }
 nav.tabs { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
 nav.tabs::-webkit-scrollbar { display: none; }
 nav.tabs button { flex: 0 0 auto; border: 0; background: none; color: var(--ink2); font: inherit; font-size: .92rem; padding: 8px 12px 10px; cursor: pointer; border-bottom: 3px solid transparent; }
@@ -137,6 +145,8 @@ table.res thead th:first-child { text-align: left; }
 table.res tr + tr { border-top: 1px solid var(--grid); }
 table.res tr.cur { background: var(--accent-weak); }
 .scroll { overflow-x: auto; }
+/* 英語は語の途中で折り返さないので、狭い画面では結果の値を範囲の「–」の後で折り返す */
+@media (max-width: 480px) { :lang(en) table.res td { white-space: normal; } }
 .judge { display: inline-block; border-radius: 4px; padding: 0 6px; margin-left: 6px; font-family: var(--f-ui); font-size: .8rem; font-weight: 700; }
 .judge.ok { background: var(--ok-weak); color: var(--ok); }
 .judge.ng { background: var(--ng-weak); color: var(--ng); }
@@ -200,7 +210,7 @@ table.tq td.na { color: var(--muted); }
     <div class="brand">
       <a class="home" href="https://kotaooka.github.io/qc-workbench/" title="QC Workbench（ツール一覧）へ戻る">QC Workbench</a><span class="crumb" aria-hidden="true">›</span><h1>締付けトルク計算機</h1>
       <span class="std">VDI 2230 / ISO 898-1 / JIS B 1083</span>
-      <button class="btn theme" id="themeBtn" type="button" aria-label="表示テーマを切り替え">表示：自動</button>
+      <span class="acts"><a class="btn lang" href="en/" hreflang="en" lang="en">English</a><button class="btn theme" id="themeBtn" type="button" aria-label="表示テーマを切り替え">表示：自動</button></span>
     </div>
     <nav class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-tab="calc" type="button">計算</button>
@@ -512,6 +522,7 @@ table.tq td.na { color: var(--muted); }
 </main>
 <div id="toast" hidden></div>
 
+<script src="js/i18n.js"></script>
 <script src="js/torque.js"></script>
 <script src="js/app.js"></script>
 </body>
