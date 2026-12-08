@@ -105,5 +105,93 @@ for (const row of TABLE) {
   ok('直接入力（d・P・Rp）でも計算できる', T.calc({ d: 10, P: 1.5, Rp: 640, mu: [0.12, 0.12], dw: 14.63, dh: 11 }).errors.length === 0);
 }
 
+// 英語版（tools/make-en.js・i18n/en.json・js/i18n.js）
+{
+  const fs = require('fs'), path = require('path'), assert = require('assert');
+  const en = (name, fn) => { try { fn(); ok(`英語版：${name}`, true); } catch (e) { ok(`英語版：${name}`, false, ': ' + e.message.slice(0, 600)); } };
+  const SITE = 'https://kotaooka.github.io/torque-calc/';
+  const onDisk = f => { try { return fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n'); } catch (e) { return null; } };
+  let EN = null, scan = null, DICT = {};
+  en('make-en.js・i18n-scan.js・i18n/en.json がある', () => {
+    EN = require('../tools/make-en.js'); scan = require('../tools/i18n-scan.js').scan;
+    DICT = JSON.parse(onDisk('i18n/en.json'));
+  });
+  // data-v・data-tab は画面の状態の値（日英で共通）で、表示しない
+  const visible = html => html.replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script(?! type="application\/ld\+json")[\s\S]*?<\/script>| data-(v|tab)="[^"]*"/g, '');
+  let built = null;
+  if (EN) en('make-en.js で作れる', () => { built = EN.build(); });
+  if (built) {
+    en('index.html の文に全部訳がある', () => assert.deepStrictEqual(built.missing, []));
+    en('en/index.html が作り直されている', () => assert.ok(onDisk('en/index.html') === built.html, 'node tools/make-en.js を実行してください'));
+    en('js/i18n-en.js が作り直されている', () => assert.ok(onDisk('js/i18n-en.js') === built.js, 'node tools/make-en.js を実行してください'));
+    en('en/index.html に日本語が残っていない（言語のリンクを除く）', () => {
+      const left = visible(built.html).replace('>日本語</a>', '></a>').split('\n').filter(l => EN.JA.test(l));
+      assert.deepStrictEqual(left, []);
+    });
+    en('英語版の解説は日本語版と見出し・表・コード・箇条書きの数が同じ', () => {
+      const part = h => (h.match(/<!--EXPLAIN-START-->([\s\S]*?)<!--EXPLAIN-END-->/) || [, ''])[1];
+      const count = h => ['<h1', '<h2', '<h3', '<table', '<tr', '<pre', '<li', '<ol', '<ul'].map(t => `${t} ${part(h).split(t).length - 1}`).join(', ');
+      assert.strictEqual(count(built.html), count(onDisk('index.html')));
+    });
+    en('head：hreflang・og:locale・JSON-LD・title', () => {
+      const ja = onDisk('index.html'), e = built.html;
+      for (const s of [`hreflang="ja" href="${SITE}"`, `hreflang="en" href="${SITE}en/"`, `hreflang="x-default" href="${SITE}"`])
+        assert.ok(ja.includes(s) && e.includes(s), s);
+      assert.ok(ja.includes('<meta property="og:locale:alternate" content="en_US">'));
+      assert.ok(e.includes(`<link rel="canonical" href="${SITE}en/">`));
+      assert.ok(e.includes('<meta property="og:locale" content="en_US">') && e.includes('<meta property="og:locale:alternate" content="ja_JP">'));
+      assert.ok(e.includes(`content="${SITE}og-en.png"`));
+      const t = e.match(/<title>(.*?)<\/title>/)[1], og = e.match(/<meta property="og:title" content="(.*?)">/)[1];
+      assert.strictEqual(t, og);
+      assert.ok(t.length <= 60, `title が ${t.length} 字`);
+      const ld = JSON.parse(e.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+      assert.deepStrictEqual([ld['@type'], ld.url, ld.inLanguage, ld.name, ld.applicationCategory, ld.offers.price], ['WebApplication', SITE + 'en/', 'en', 'Bolt Tightening Torque Calculator', 'BusinessApplication', '0']);
+      const ldJa = JSON.parse(ja.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+      assert.deepStrictEqual([ldJa['@type'], ldJa.url, ldJa.inLanguage], ['WebApplication', SITE, 'ja']);
+      assert.ok(e.includes('<a class="btn lang" href="../" hreflang="ja" lang="ja">日本語</a>'));
+      assert.ok(ja.includes('<a class="btn lang" href="en/" hreflang="en" lang="en">English</a>'));
+    });
+  }
+  if (scan) {
+    const lits = scan();
+    en('JS のテンプレート文字列に日本語を直接書かない', () => assert.deepStrictEqual(lits.templates.map(t => `${t.file}: ${t.text.slice(0, 80)}`), []));
+    en('JS の日本語の文に全部訳がある', () => {
+      const miss = [...new Set(lits.strings.filter(s => EN.JA.test(s.text) && !(s.text in DICT)).map(s => s.text))];
+      assert.deepStrictEqual(miss, []);
+    });
+    en('使っていない訳が無い', () => {
+      const used = new Set([...(built ? built.used : []), ...lits.strings.map(s => s.text)]);
+      assert.deepStrictEqual(Object.keys(DICT).filter(k => !used.has(k)), []);
+    });
+  }
+  en('訳に日本語が混ざらず、{0} などの差し込みが原文と同じ', () => {
+    assert.ok(Object.keys(DICT).length > 0, '訳が無い');
+    for (const [k, v] of Object.entries(DICT)) {
+      assert.ok(!/[℃　-ヿ一-鿿＀-￯]/.test(v), `日本語が残る：${v}`);
+      const ph = s => [...new Set(s.match(/\{\d+\}/g) || [])].sort().join();
+      assert.strictEqual(ph(v), ph(k), `差し込みが違う：${k}`);
+    }
+  });
+  en('t() が訳と差し込みを返す', () => {
+    global.I18N_EN = DICT;
+    global.document = { documentElement: { lang: 'en' } };
+    const load = () => { delete require.cache[require.resolve('../js/i18n.js')]; require('../js/i18n.js'); };
+    try {
+    load();
+    const k = '強度区分{0}は呼び径{1} mm以下の規定です。規格の範囲外なので、参考値として見てください。';
+    assert.strictEqual(global.I18N.t(k, 'A4-80', 24), 'Property class A4-80 is specified for nominal diameters up to 24 mm. This size is outside the standard, so treat the values as reference only.');
+    assert.strictEqual(global.I18N.t('M10'), 'M10');
+    global.document.documentElement.lang = 'ja';
+    load();
+    assert.strictEqual(global.I18N.t(k, 'A4-80', 24), '強度区分A4-80は呼び径24 mm以下の規定です。規格の範囲外なので、参考値として見てください。');
+    } finally { delete global.document; delete global.I18N; delete global.I18N_EN; }
+  });
+  en('Node で読むと torque.js の注意は日本語のまま', () => {
+    const s = T.seatOf(30, 1);
+    const r = T.calc({ thread: 'M30', grade: 'A4-80', mu: [0.2, 0.3], dw: s.dw, dh: s.dh });
+    assert.ok(r.warns.some(w => w.startsWith('強度区分A4-80は')), r.warns.join(' / '));
+  });
+}
+
 console.log(`${n - fail}/${n} 件一致（公表表との最大の差 ${(worst * 100).toFixed(2)}%）`);
 if (fail) process.exit(1);

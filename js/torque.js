@@ -1,5 +1,7 @@
 (function (root) {
   'use strict';
+  // 画面の文は js/i18n.js の I18N.t() で訳す。Node（テスト）では日本語のまま {0} などに値を差し込む
+  const t = (s, ...a) => (root.I18N ? root.I18N.t(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => (a[i] === undefined ? m : String(a[i]))));
 
   const SIZES = {
     3: { P: 0.5, dw: 4.57, s: 5.5, hole: [3.2, 3.4, 3.6] },
@@ -69,28 +71,28 @@
   function calc(o) {
     const errors = [];
     let d = o.d, P = o.P;
-    if (o.thread) { const t = findThread(o.thread); if (!t) errors.push('ねじが見つかりません。'); else { d = t.d; P = t.P; } }
-    if (!(d > 0) || !(P > 0)) errors.push('呼び径とピッチを入れてください。');
+    if (o.thread) { const th = findThread(o.thread); if (!th) errors.push(t('ねじが見つかりません。')); else { d = th.d; P = th.P; } }
+    if (!(d > 0) || !(P > 0)) errors.push(t('呼び径とピッチを入れてください。'));
     let Rp = o.Rp, grade = null;
-    if (o.grade) { grade = findGrade(o.grade); if (!grade) errors.push('強度区分が見つかりません。'); else if (d > 0) Rp = grade.Rp(d); }
-    if (!(Rp > 0)) errors.push('降伏点（耐力）を入れてください。');
+    if (o.grade) { grade = findGrade(o.grade); if (!grade) errors.push(t('強度区分が見つかりません。')); else if (d > 0) Rp = grade.Rp(d); }
+    if (!(Rp > 0)) errors.push(t('降伏点（耐力）を入れてください。'));
     const mu = o.mu || [];
     const muMin = mu[0], muMax = mu.length > 1 ? mu[1] : mu[0];
-    if (!(muMin > 0) || !(muMax > 0)) errors.push('摩擦係数を入れてください。');
-    else if (muMin > muMax) errors.push('摩擦係数は最小 ≦ 最大で入れてください。');
+    if (!(muMin > 0) || !(muMax > 0)) errors.push(t('摩擦係数を入れてください。'));
+    else if (muMin > muMax) errors.push(t('摩擦係数は最小 ≦ 最大で入れてください。'));
     const nu = o.nu == null ? 0.9 : o.nu;
-    if (!(nu > 0 && nu <= 1)) errors.push('降伏点の利用率は0を超え100%以下で入れてください。');
+    if (!(nu > 0 && nu <= 1)) errors.push(t('降伏点の利用率は0を超え100%以下で入れてください。'));
     const dw = o.dw, dh = o.dh;
-    if (!(dw > 0) || !(dh > 0)) errors.push('座面の径とボルト穴径を入れてください。');
-    else if (dh >= dw) errors.push('ボルト穴径が座面の径以上です。座面が当たらないので計算できません。');
+    if (!(dw > 0) || !(dh > 0)) errors.push(t('座面の径とボルト穴径を入れてください。'));
+    else if (dh >= dw) errors.push(t('ボルト穴径が座面の径以上です。座面が当たらないので計算できません。'));
     const scatter = o.scatter || 0;
-    if (!(scatter >= 0 && scatter < 0.5)) errors.push('トルクのばらつきは0〜50%で入れてください。');
+    if (!(scatter >= 0 && scatter < 0.5)) errors.push(t('トルクのばらつきは0〜50%で入れてください。'));
     if (errors.length) return { errors };
 
     const g = threadGeom(d, P);
     const warns = [], infos = [];
-    if (dh <= d) warns.push('ボルト穴径が呼び径以下です。入力を確かめてください。');
-    if (grade && grade.dMax && d > grade.dMax) warns.push(`強度区分${grade.id}は呼び径${grade.dMax} mm以下の規定です。規格の範囲外なので、参考値として見てください。`);
+    if (dh <= d) warns.push(t('ボルト穴径が呼び径以下です。入力を確かめてください。'));
+    if (grade && grade.dMax && d > grade.dMax) warns.push(t('強度区分{0}は呼び径{1} mm以下の規定です。規格の範囲外なので、参考値として見てください。', grade.id, grade.dMax));
     const DKm = (dw + dh) / 2;
     const FMzul = preloadAt(g, Rp, nu, muMin);
     const MA = FMzul * torqueFactor(g, muMin, DKm);
@@ -102,8 +104,8 @@
     const FyMin = preloadAt(g, Rp, 1, muMin), FyMax = preloadAt(g, Rp, 1, muMax);
     const util = (F, m) => F * stressFactor(g, m) / g.AS / Rp;
     const useMax = util(Fmax, muMin), useMin = util(Fmin, muMax);
-    if (useMax > 1) warns.push(`摩擦が最小でトルクが上限のとき、相当応力が降伏点を${fmt((useMax - 1) * 100, 1)}%超えます。トルクのばらつきを小さくするか、上限を推奨トルクに合わせてください。`);
-    else if (useMax > nu + 1e-9) infos.push(`摩擦が最小でトルクが上限のとき、降伏点の利用率は${fmt(useMax * 100, 1)}%で、設定した${fmt(nu * 100, 0)}%を少し超えます（降伏はしません）。超えたくないときは、締付けトルクの決め方で「上限を推奨トルクに」を選んでください。`);
+    if (useMax > 1) warns.push(t('摩擦が最小でトルクが上限のとき、相当応力が降伏点を{0}%超えます。トルクのばらつきを小さくするか、上限を推奨トルクに合わせてください。', fmt((useMax - 1) * 100, 1)));
+    else if (useMax > nu + 1e-9) infos.push(t('摩擦が最小でトルクが上限のとき、降伏点の利用率は{0}%で、設定した{1}%を少し超えます（降伏はしません）。超えたくないときは、締付けトルクの決め方で「上限を推奨トルクに」を選んでください。', fmt(useMax * 100, 1), fmt(nu * 100, 0)));
     const split = m => {
       const tot = torqueFactor(g, m, DKm);
       return { pitch: 0.16 * g.P / tot, thread: 0.58 * g.d2 * m / tot, head: DKm / 2 * m / tot };

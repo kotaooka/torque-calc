@@ -17,7 +17,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 def serve():
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(SITE)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    return f'http://127.0.0.1:{srv.server_port}/index.html'
+    return f'http://127.0.0.1:{srv.server_port}/'
 
 
 URL = serve()
@@ -43,13 +43,13 @@ def route_fonts(page):
 # ---- ここまで共通 ----
 
 
-def open_page(b, **ctx):
+def open_page(b, path='index.html', **ctx):
     pg = b.new_context(service_workers='block', **ctx).new_page()
     route_fonts(pg)
-    pg.goto(URL); pg.wait_for_load_state('networkidle')
+    pg.goto(URL + path); pg.wait_for_load_state('networkidle')
     pg.evaluate("localStorage.removeItem('torque-calc-inputs')"); pg.reload(); pg.wait_for_load_state('networkidle')
-    ok = pg.evaluate("""async () => { await document.fonts.ready;
-        return [document.fonts.check("15px 'BIZ UDPGothic'", "締付け"), document.fonts.check("15px 'IBM Plex Mono'", "48.5")]; }""")
+    ok = pg.evaluate("""async (s) => { await document.fonts.ready;
+        return [document.fonts.check("15px 'BIZ UDPGothic'", s), document.fonts.check("15px 'IBM Plex Mono'", "48.5")]; }""", 'Torque' if path.startswith('en/') else '締付け')
     assert all(ok), f'フォント未読込: {ok}'
     pg.wait_for_timeout(300)
     return pg
@@ -60,14 +60,20 @@ def scroll_to(pg, sel):
     pg.wait_for_timeout(200)
 
 
+def shoot_all(b, path, pre):
+    """path のページで撮る。pre はファイル名の頭（英語版は en-）"""
+    pg = open_page(b, path, viewport={'width': 1100, 'height': 1000}, color_scheme='light')
+    pg.screenshot(path=str(OUT / f'{pre}main.png'), full_page=False)
+    pg.click('nav.tabs button[data-tab="table"]'); pg.wait_for_timeout(300)
+    pg.screenshot(path=str(OUT / f'{pre}table.png'), full_page=False)
+    m = open_page(b, path, viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme='dark')
+    scroll_to(m, '#cKpi')
+    m.screenshot(path=str(OUT / f'{pre}mobile.png'))
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
-    pg = open_page(b, viewport={'width': 1100, 'height': 1000}, color_scheme='light')
-    pg.screenshot(path=str(OUT / 'main.png'), full_page=False)
-    pg.click('nav.tabs button[data-tab="table"]'); pg.wait_for_timeout(300)
-    pg.screenshot(path=str(OUT / 'table.png'), full_page=False)
-    m = open_page(b, viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme='dark')
-    scroll_to(m, '#cKpi')
-    m.screenshot(path=str(OUT / 'mobile.png'))
+    shoot_all(b, 'index.html', '')
+    shoot_all(b, 'en/index.html', 'en-')
     b.close()
 print('docs/screenshots/ に保存しました')

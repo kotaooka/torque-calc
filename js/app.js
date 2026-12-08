@@ -1,10 +1,13 @@
 (function () {
   'use strict';
   const TC = window.TorqueCalc;
+  // 画面の文は tr('日本語の文', 値…) で訳す（js/i18n.js）。英語は桁区切りを入れない（DESIGN.md 6.4）
+  const tr = I18N.t, EN = I18N.lang === 'en', LOC = EN ? 'en-US' : 'ja-JP';
+  const cat = (...a) => a.filter(Boolean).join(EN ? ' ' : '');
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const fmt = (v, d = 0) => !Number.isFinite(v) ? '―' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString('ja-JP', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmt = (v, d = 0) => !Number.isFinite(v) ? '―' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: !EN });
   const sig = v => fmt(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2);
   const pct = v => fmt(v * 100, 1);
   function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2200); }
@@ -29,18 +32,18 @@
 
   const opt = (v, t, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(t)}</option>`;
   const thrOpts = withCustom =>
-    `<optgroup label="並目">${TC.THREADS.filter(t => t.coarse).map(t => opt(t.id, `${t.id}（P${t.P}）`)).join('')}</optgroup>` +
-    `<optgroup label="細目">${TC.THREADS.filter(t => !t.coarse).map(t => opt(t.id, t.id.replace('x', '×'))).join('')}</optgroup>` +
-    (withCustom ? `<optgroup label="その他">${opt('custom', '呼び径とピッチを入れる')}</optgroup>` : '');
+    `<optgroup label="${esc(tr('並目'))}">${TC.THREADS.filter(t => t.coarse).map(t => opt(t.id, tr('{0}（P{1}）', t.id, t.P))).join('')}</optgroup>` +
+    `<optgroup label="${esc(tr('細目'))}">${TC.THREADS.filter(t => !t.coarse).map(t => opt(t.id, t.id.replace('x', '×'))).join('')}</optgroup>` +
+    (withCustom ? `<optgroup label="${esc(tr('その他'))}">${opt('custom', tr('呼び径とピッチを入れる'))}</optgroup>` : '');
   const grOpts = withCustom =>
-    `<optgroup label="鋼（ISO 898-1）">${TC.GRADES.filter(g => g.mat === 'steel').map(g => opt(g.id, g.id)).join('')}</optgroup>` +
-    `<optgroup label="ステンレス（ISO 3506-1）">${TC.GRADES.filter(g => g.mat === 'stainless').map(g => opt(g.id, g.id)).join('')}</optgroup>` +
-    (withCustom ? `<optgroup label="その他">${opt('custom', '降伏点を入れる')}</optgroup>` : '');
+    `<optgroup label="${esc(tr('鋼（ISO 898-1）'))}">${TC.GRADES.filter(g => g.mat === 'steel').map(g => opt(g.id, g.id)).join('')}</optgroup>` +
+    `<optgroup label="${esc(tr('ステンレス（ISO 3506-1）'))}">${TC.GRADES.filter(g => g.mat === 'stainless').map(g => opt(g.id, g.id)).join('')}</optgroup>` +
+    (withCustom ? `<optgroup label="${esc(tr('その他'))}">${opt('custom', tr('降伏点を入れる'))}</optgroup>` : '');
   $('cThr').innerHTML = thrOpts(true);
   $('cGr').innerHTML = grOpts(true);
   $('tGr').innerHTML = grOpts(false);
   const FR_STD = { id: 'std', lo: 0.12, hi: 0.12 };
-  $('cFr').innerHTML = opt('std', '0.12（一般的なトルク表と同じ）') + TC.FRICTION.map(f => opt(f.id, `VDI 2230の${f.ja}`)).join('') + opt('custom', '直接入れる');
+  $('cFr').innerHTML = opt('std', tr('0.12（一般的なトルク表と同じ）')) + TC.FRICTION.map(f => opt(f.id, tr('VDI 2230の{0}', tr(f.ja)))).join('') + opt('custom', tr('直接入れる'));
 
   const CALC_IN = { cThr: 'thr', cD: 'd', cP: 'P', cGr: 'gr', cRp: 'Rp', cHead: 'head', cDw: 'dw', cHole: 'hole', cDh: 'dh', cFr: 'fr', cMu0: 'mu0', cMu1: 'mu1', cNu: 'nu', cSc: 'sc' };
   const TAB_IN = { tGr: 'gr', tHole: 'hole', tNu: 'nu' };
@@ -127,20 +130,20 @@
     const { o, bad } = readCalc();
     const g = st.c.gr === 'custom' ? null : TC.findGrade(st.c.gr);
     const dNow = curD();
-    $('cGrNote').textContent = g ? `${g.id}：${g.note}の最小${fmt(g.Rp(dNow > 0 ? dNow : 10), 0)} MPa${g.mat === 'stainless' ? '（オーステナイト系）' : ''}` : '';
+    $('cGrNote').textContent = g ? tr('{0}：{1}の最小{2} MPa{3}', g.id, tr(g.note), fmt(g.Rp(dNow > 0 ? dNow : 10), 0), g.mat === 'stainless' ? tr('（オーステナイト系）') : '') : '';
     const fr = TC.FRICTION.find(f => f.id === st.c.fr);
-    const lowNote = '推奨トルクは摩擦係数の最小で決まるので、範囲の下限を下げるほど推奨トルクも下がります。';
+    const lowNote = tr('推奨トルクは摩擦係数の最小で決まるので、範囲の下限を下げるほど推奨トルクも下がります。');
     $('cFrNote').textContent = st.c.fr === 'std'
-      ? 'メーカーのトルク表の多くは、μを1つ（0.12前後）に決めて計算しています。表面処理と潤滑で摩擦係数の範囲が分かっているときは、区分を選ぶか直接入れてください。' + lowNote
-      : fr ? `例：${fr.ex}（目安）。実際の値は締付け試験（JIS B 1084）で確かめるのが確実です。${lowNote}` : `ねじ面と座面の摩擦係数を同じ値として入れてください。分かっているばらつきの範囲を最小〜最大に入れます。${lowNote}`;
+      ? cat(tr('メーカーのトルク表の多くは、μを1つ（0.12前後）に決めて計算しています。表面処理と潤滑で摩擦係数の範囲が分かっているときは、区分を選ぶか直接入れてください。'), lowNote)
+      : fr ? cat(tr('例：{0}（目安）。実際の値は締付け試験（JIS B 1084）で確かめるのが確実です。', tr(fr.ex)), lowNote) : cat(tr('ねじ面と座面の摩擦係数を同じ値として入れてください。分かっているばらつきの範囲を最小〜最大に入れます。'), lowNote);
     cCopy.length = 0;
     const msgs = [];
     if (bad.size) {
       res = null;
-      msgs.push(['err', '赤い欄の値を確かめてください。']);
-      if (o.dh >= o.dw) msgs.push(['err', 'ボルト穴径が座面の径以上です。座面が当たらないので計算できません。']);
-      if (st.c.head === 'hex' && !TC.seatOf(curD())) msgs.push(['err', 'この呼び径は六角ボルトの寸法を持っていません。「座面」で「径を入れる」を選び、座面の径を入れてください。']);
-      if (st.c.hole !== 'custom' && !TC.seatOf(curD())) msgs.push(['err', 'この呼び径はボルト穴径の表にありません。「ボルト穴」で「径を入れる」を選び、穴径を入れてください。']);
+      msgs.push(['err', tr('赤い欄の値を確かめてください。')]);
+      if (o.dh >= o.dw) msgs.push(['err', tr('ボルト穴径が座面の径以上です。座面が当たらないので計算できません。')]);
+      if (st.c.head === 'hex' && !TC.seatOf(curD())) msgs.push(['err', tr('この呼び径は六角ボルトの寸法を持っていません。「座面」で「径を入れる」を選び、座面の径を入れてください。')]);
+      if (st.c.hole !== 'custom' && !TC.seatOf(curD())) msgs.push(['err', tr('この呼び径はボルト穴径の表にありません。「ボルト穴」で「径を入れる」を選び、穴径を入れてください。')]);
       showMsgs(msgs); $('cSum').innerHTML = ''; $('cKpi').innerHTML = ''; $('cFig').innerHTML = ''; $('cSplit').innerHTML = ''; $('cRes').innerHTML = '';
       return;
     }
@@ -152,33 +155,35 @@
     }
     r.warns.forEach(w => msgs.push(['warn', w]));
     r.infos.forEach(w => msgs.push(['info', w]));
-    if (g && g.id === '12.9') msgs.push(['warn', '12.9に電気めっきをすると、水素ぜい化で締めてから数時間〜数日後に破断することがあります。めっきの種類とベーキングの有無を確かめてください。']);
-    if (g && g.mat === 'stainless' && r.muMin < 0.15) msgs.push(['info', 'ステンレスは潤滑しないとかじりやすく、摩擦係数が0.2〜0.35程度まで大きくなります。最小の摩擦係数が潤滑した状態の値か確かめてください。']);
-    if (r.ratioF > 1.8) msgs.push(['info', `軸力の最大と最小の比が${fmt(r.ratioF, 2)}あります。必要な軸力（最小）が足りるかは、設計の条件（外力・すべり・座面の面圧）で確かめてください。`]);
+    if (g && g.id === '12.9') msgs.push(['warn', tr('12.9に電気めっきをすると、水素ぜい化で締めてから数時間〜数日後に破断することがあります。めっきの種類とベーキングの有無を確かめてください。')]);
+    if (g && g.mat === 'stainless' && r.muMin < 0.15) msgs.push(['info', tr('ステンレスは潤滑しないとかじりやすく、摩擦係数が0.2〜0.35程度まで大きくなります。最小の摩擦係数が潤滑した状態の値か確かめてください。')]);
+    if (r.ratioF > 1.8) msgs.push(['info', tr('軸力の最大と最小の比が{0}あります。必要な軸力（最小）が足りるかは、設計の条件（外力・すべり・座面の面圧）で確かめてください。', fmt(r.ratioF, 2))]);
     showMsgs(msgs);
     drawSummary(r);
     const tId = st.c.thr === 'custom' ? `M${fmt(r.g.d, r.g.d % 1 ? 1 : 0)}×${r.g.P}` : st.c.thr.replace('x', '×');
     const gId = g ? g.id : `Rp ${fmt(r.Rp, 0)} MPa`;
-    $('cTitle').textContent = `推奨締付けトルク（${tId}・${gId}）`;
-    const range = (a, b, d) => r.scatter > 0 ? `${fmt(a, d)}〜${fmt(b, d)}` : '';
+    $('cTitle').textContent = tr('推奨締付けトルク（{0}・{1}）', tId, gId);
+    const range = (a, b, d) => r.scatter > 0 ? tr('{0}〜{1}', fmt(a, d), fmt(b, d)) : '';
     const u = U(), mD = TQ(r.Mnom) >= 100 ? 0 : TQ(r.Mnom) >= 10 ? 1 : 2;
     $('cKpi').innerHTML = [
-      ['main', r.mode === 'upper' ? '指示するトルク（上限が推奨トルク）' : '推奨締付けトルク', `${sig(TQ(r.Mnom))}<small> ${u.uT}</small>`, r.scatter > 0 ? `±${fmt(r.scatter * 100, 1)}%：${range(TQ(r.Mmin), TQ(r.Mmax), mD)}` : 'トルクのばらつきなし'],
-      ['', '許容締付け軸力', `${sig(FZ(r.FMzul))}<small> ${u.uF}</small>`, `μ ${r.muMin}で降伏点の${fmt(r.nu * 100, 0)}%`],
-      ['', '軸力の範囲', `${sig(FZ(r.Fmin))}〜${sig(FZ(r.Fmax))}<small> ${u.uF}</small>`, `最大 ÷ 最小 = ${fmt(r.ratioF, 2)}`],
-      [r.useMax > 1 ? 'ng' : '', '降伏点の利用率', `${pct(r.useMin)}〜${pct(r.useMax)}<small> %</small>`, '締付け時の相当応力 ÷ 降伏点'],
-      ['', 'トルク係数K', `${fmt(r.Kmin, 3)}〜${fmt(r.Kmax, 3)}`, 'JIS B 1083のT = K·F·d'],
-      ['', '降伏する軸力', `${sig(FZ(r.FyMin))}<small> ${u.uF}</small>`, `μ ${r.muMin}のとき（μ ${r.muMax}は${sig(FZ(r.FyMax))}）`]
+      ['main', r.mode === 'upper' ? tr('指示するトルク（上限が推奨トルク）') : tr('推奨締付けトルク'), `${sig(TQ(r.Mnom))}<small> ${u.uT}</small>`, r.scatter > 0 ? tr('±{0}%：{1}', fmt(r.scatter * 100, 1), range(TQ(r.Mmin), TQ(r.Mmax), mD)) : tr('トルクのばらつきなし')],
+      ['', tr('許容締付け軸力'), `${sig(FZ(r.FMzul))}<small> ${u.uF}</small>`, tr('μ {0}で降伏点の{1}%', r.muMin, fmt(r.nu * 100, 0))],
+      ['', tr('軸力の範囲'), `${tr('{0}〜{1}', sig(FZ(r.Fmin)), sig(FZ(r.Fmax)))}<small> ${u.uF}</small>`, tr('最大 ÷ 最小 = {0}', fmt(r.ratioF, 2))],
+      [r.useMax > 1 ? 'ng' : '', tr('降伏点の利用率'), `${tr('{0}〜{1}', pct(r.useMin), pct(r.useMax))}<small> %</small>`, tr('締付け時の相当応力 ÷ 降伏点')],
+      ['', tr('トルク係数K'), tr('{0}〜{1}', fmt(r.Kmin, 3), fmt(r.Kmax, 3)), tr('JIS B 1083のT = K·F·d')],
+      ['', tr('降伏する軸力'), `${sig(FZ(r.FyMin))}<small> ${u.uF}</small>`, tr('μ {0}のとき（μ {1}は{2}）', r.muMin, r.muMax, sig(FZ(r.FyMax)))]
     ].map(([cls, lab, val, sub]) => `<div class="${cls}"><span>${esc(lab)}</span><b>${val}</b><small>${esc(sub)}</small></div>`).join('');
     drawCurve(r); drawSplit(r); drawResTable(r, tId, gId);
   }
 
   function drawSummary(r) {
     const u = U(), d = TQ(r.Mnom) >= 100 ? 0 : TQ(r.Mnom) >= 10 ? 1 : 2;
-    $('cSum').innerHTML = `<span class="lab">${r.mode === 'upper' ? '指示するトルク' : '推奨締付けトルク'}</span>` +
+    const force = tr('軸力{0} {1}', tr('{0}〜{1}', sig(FZ(r.Fmin)), sig(FZ(r.Fmax))), u.uF);
+    const sub = r.scatter > 0 ? tr('{0}・{1}', tr('±{0}%：{1}', fmt(r.scatter * 100, 1), tr('{0}〜{1}', fmt(TQ(r.Mmin), d), fmt(TQ(r.Mmax), d))), force) : force;
+    $('cSum').innerHTML = `<span class="lab">${esc(r.mode === 'upper' ? tr('指示するトルク') : tr('推奨締付けトルク'))}</span>` +
       `<b>${esc(sig(TQ(r.Mnom)))}<small> ${esc(u.uT)}</small></b>` +
-      `<span class="sub">${r.scatter > 0 ? `±${fmt(r.scatter * 100, 1)}%：${fmt(TQ(r.Mmin), d)}〜${fmt(TQ(r.Mmax), d)}・` : ''}軸力${esc(sig(FZ(r.Fmin)))}〜${esc(sig(FZ(r.Fmax)))} ${esc(u.uF)}</span>` +
-      `<a href="#cKpi" class="more">詳しい結果へ</a>`;
+      `<span class="sub">${esc(sub)}</span>` +
+      `<a href="#cKpi" class="more">${esc(tr('詳しい結果へ'))}</a>`;
     const a = $('cSum').querySelector('.more');
     a.addEventListener('click', e => { e.preventDefault(); const y = $('cKpi').getBoundingClientRect().top + scrollY - document.querySelector('header.top').offsetHeight - 60; window.scrollTo({ top: y, behavior: 'smooth' }); });
   }
@@ -196,19 +201,19 @@
     const ymaxRaw = kN(r.FyMin) * 1.12, ymax = yt0.t[yt0.t.length - 1] < ymaxRaw ? yt0.t[yt0.t.length - 1] + yt0.step : yt0.t[yt0.t.length - 1];
     const X = v => L + v / xmax * (W - L - R), Y = v => T + (ymax - v) / ymax * (H - T - Bm);
     const ink = css('--ink'), ink2 = css('--ink2'), mut = css('--muted'), gr = css('--grid'), nf = NUMF(), ng = css('--ng');
-    let s = svgOpen(W, H, 'トルクと軸力の関係の図');
+    let s = svgOpen(W, H, tr('トルクと軸力の関係の図'));
     s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - Bm}" fill="${css('--surface')}" stroke="${css('--line')}"/>`;
     if (r.scatter > 0) s += `<rect x="${X(Nm(r.Mmin))}" y="${T}" width="${Math.max(2, X(Nm(r.Mmax)) - X(Nm(r.Mmin)))}" height="${H - T - Bm}" fill="${css('--accent-weak')}"/>`;
     niceTicks(0, ymax, 5).t.forEach(v => { const y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${gr}"/><text x="${L - 6}" y="${y + 4}" font-size="11" fill="${ink2}" text-anchor="end" font-family="${nf}">${esc(fmt(v, tickD(yt0.step)))}</text>`; });
     niceTicks(0, xmax, 5).t.forEach(v => { const x = X(v); s += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - Bm}" stroke="${gr}" stroke-opacity=".7"/><text x="${x}" y="${H - Bm + 15}" font-size="11" fill="${ink2}" text-anchor="middle" font-family="${nf}">${esc(fmt(v, tickD(xt0.step)))}</text>`; });
     s += `<text x="${L - 6}" y="12" font-size="10.5" fill="${ink2}" text-anchor="end">${esc(u.uF)}</text>`;
-    s += `<text x="${W - R}" y="${H - 4}" font-size="11" fill="${ink2}" text-anchor="end">締付けトルク [${esc(u.uT)}]</text>`;
-    s += `<text x="${L + 6}" y="${T + 14}" font-size="11" fill="${ink2}">軸力</text>`;
+    s += `<text x="${W - R}" y="${H - 4}" font-size="11" fill="${ink2}" text-anchor="end">${esc(tr('締付けトルク [{0}]', u.uT))}</text>`;
+    s += `<text x="${L + 6}" y="${T + 14}" font-size="11" fill="${ink2}">${esc(tr('軸力'))}</text>`;
     [[r.FyMin, r.muMin], [r.FyMax, r.muMax]].forEach(([F, m], i) => {
       if (i === 1 && Math.abs(r.FyMax - r.FyMin) < 1) return;
       const y = Y(kN(F));
       s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${ng}" stroke-dasharray="5 3" stroke-opacity="${i ? 0.6 : 1}"/>`;
-      s += `<text x="${W - R - 4}" y="${y - 4}" font-size="10.5" fill="${ng}" text-anchor="end">降伏（μ ${m}）</text>`;
+      s += `<text x="${W - R - 4}" y="${y - 4}" font-size="10.5" fill="${ng}" text-anchor="end">${esc(tr('降伏（μ {0}）', m))}</text>`;
     });
     [[r.muMin, '--s1'], [r.muMax, '--s2']].forEach(([m, c]) => {
       const Fy = kN(r.Fy(m)), Mend = Math.min(xmax, Nm(r.M(r.Fy(m), m)));
@@ -225,8 +230,11 @@
     const xa = X(Nm(r.MA)), ya = Y(kN(r.FMzul));
     s += `<line x1="${xa}" x2="${xa}" y1="${ya}" y2="${H - Bm}" stroke="${mut}" stroke-dasharray="4 3"/>`;
     s += `<circle cx="${xa}" cy="${ya}" r="5" fill="${css('--surface')}" stroke="${css('--s1')}" stroke-width="2.4"/>`;
-    const right = xa < W - 190;
-    s += `<text x="${xa + (right ? 9 : -9)}" y="${ya + 18}" font-size="11.5" font-weight="700" fill="${ink}" text-anchor="${right ? 'start' : 'end'}">推奨${esc(sig(Nm(r.MA)))} ${esc(u.uT)}・${esc(sig(kN(r.FMzul)))} ${esc(u.uF)}</text>`;
+    const lab = tr('推奨{0} {1}・{2} {3}', sig(Nm(r.MA)), u.uT, sig(kN(r.FMzul)), u.uF);
+    // 英語は文が長いので、幅を測って右に収まるときだけ右に置く
+    let right = xa < W - 190;
+    if (EN) { const cx = (drawCurve.cx = drawCurve.cx || document.createElement('canvas').getContext('2d')); cx.font = `700 11.5px ${css('--f-ui')}`; right = xa + 9 + cx.measureText(lab).width < W - R - 2; }
+    s += `<text x="${xa + (right ? 9 : -9)}" y="${ya + 18}" font-size="11.5" font-weight="700" fill="${ink}" text-anchor="${right ? 'start' : 'end'}">${esc(lab)}</text>`;
     el.innerHTML = s + '</svg>';
   }
 
@@ -234,7 +242,7 @@
     const el = $('cSplit'), narrow = el.clientWidth && el.clientWidth < 480;
     const W = narrow ? 420 : 600, L = narrow ? 64 : 76, R = 12, bh = 24, gap = 16, T = 10, H = T + 2 * bh + gap + 12;
     const ink2 = css('--ink2'), nf = NUMF(), onC = '#ffffff';
-    let s = svgOpen(W, H, 'トルクの内訳の図');
+    let s = svgOpen(W, H, tr('トルクの内訳の図'));
     [[r.splitMin, r.muMin], [r.splitMax, r.muMax]].forEach(([sp, m], i) => {
       const y = T + i * (bh + gap);
       s += `<text x="${L - 8}" y="${y + bh / 2 + 4}" font-size="11.5" fill="${ink2}" text-anchor="end" font-family="${nf}">μ ${m}</text>`;
@@ -252,24 +260,24 @@
   function drawResTable(r, tId, gId) {
     const u = U(), t2 = v => fmt(TQ(v), st.unit === 'kgfm' ? 3 : 2), f2 = v => fmt(FZ(v), st.unit === 'Nm' ? 2 : 0);
     const rows = [
-      ['ねじ', `${tId}`, '', `ピッチ${r.g.P} mm`],
-      ['強度区分', gId, '', `降伏点${fmt(r.Rp, 0)} MPa`],
-      ['有効径d2', fmt(r.g.d2, 3), 'mm', ''],
-      ['応力断面積As', fmt(r.g.AS, 1), 'mm²', 'ISO 898-1'],
-      ['座面の摩擦の有効径DKm', fmt(r.DKm, 2), 'mm', `(dw ${r.dw} + dh ${r.dh}) ÷ 2`],
-      ['摩擦係数μ', `${r.muMin}〜${r.muMax}`, '', 'ねじ面 = 座面'],
-      ['降伏点の利用率ν', fmt(r.nu * 100, 0), '%', ''],
-      ['推奨締付けトルクMA', t2(r.MA), u.uT, `μ ${r.muMin}で許容締付け軸力になるトルク`],
-      ['指示するトルク', t2(r.Mnom), u.uT, r.mode === 'upper' ? '上限をMAにした狙い値' : 'MAを狙い値'],
-      ['トルクの範囲', `${t2(r.Mmin)}〜${t2(r.Mmax)}`, u.uT, `±${fmt(r.scatter * 100, 1)}%`],
-      ['許容締付け軸力FMzul', f2(r.FMzul), u.uF, ''],
-      ['軸力の範囲', `${f2(r.Fmin)}〜${f2(r.Fmax)}`, u.uF, `最大 ÷ 最小${fmt(r.ratioF, 2)}`],
-      ['降伏点の利用率', `${pct(r.useMin)}〜${pct(r.useMax)}`, '%', ''],
-      ['降伏する軸力', `${f2(r.FyMin)}〜${f2(r.FyMax)}`, u.uF, `μ ${r.muMin}〜${r.muMax}`],
-      ['トルク係数K', `${fmt(r.Kmin, 3)}〜${fmt(r.Kmax, 3)}`, '', 'JIS B 1083']
+      [tr('ねじ'), `${tId}`, '', tr('ピッチ{0} mm', r.g.P)],
+      [tr('強度区分'), gId, '', tr('降伏点{0} MPa', fmt(r.Rp, 0))],
+      [tr('有効径d2'), fmt(r.g.d2, 3), 'mm', ''],
+      [tr('応力断面積As'), fmt(r.g.AS, 1), 'mm²', 'ISO 898-1'],
+      [tr('座面の摩擦の有効径DKm'), fmt(r.DKm, 2), 'mm', `(dw ${r.dw} + dh ${r.dh}) ÷ 2`],
+      [tr('摩擦係数μ'), tr('{0}〜{1}', r.muMin, r.muMax), '', tr('ねじ面 = 座面')],
+      [tr('降伏点の利用率ν'), fmt(r.nu * 100, 0), '%', ''],
+      [tr('推奨締付けトルクMA'), t2(r.MA), u.uT, tr('μ {0}で許容締付け軸力になるトルク', r.muMin)],
+      [tr('指示するトルク'), t2(r.Mnom), u.uT, r.mode === 'upper' ? tr('上限をMAにした狙い値') : tr('MAを狙い値')],
+      [tr('トルクの範囲'), tr('{0}〜{1}', t2(r.Mmin), t2(r.Mmax)), u.uT, tr('±{0}%', fmt(r.scatter * 100, 1))],
+      [tr('許容締付け軸力FMzul'), f2(r.FMzul), u.uF, ''],
+      [tr('軸力の範囲'), tr('{0}〜{1}', f2(r.Fmin), f2(r.Fmax)), u.uF, tr('最大 ÷ 最小{0}', fmt(r.ratioF, 2))],
+      [tr('降伏点の利用率'), tr('{0}〜{1}', pct(r.useMin), pct(r.useMax)), '%', ''],
+      [tr('降伏する軸力'), tr('{0}〜{1}', f2(r.FyMin), f2(r.FyMax)), u.uF, tr('μ {0}〜{1}', r.muMin, r.muMax)],
+      [tr('トルク係数K'), tr('{0}〜{1}', fmt(r.Kmin, 3), fmt(r.Kmax, 3)), '', 'JIS B 1083']
     ];
     $('cRes').innerHTML = `<table class="res"><tbody>${rows.map(([a, b, u, n]) => `<tr><th>${esc(a)}${n ? `<small>${esc(n)}</small>` : ''}</th><td>${esc(b)}${u ? `<span class="u">${esc(u)}</span>` : ''}</td></tr>`).join('')}</tbody></table>`;
-    cCopy.push(['項目', '値', '単位', '備考']);
+    cCopy.push([tr('項目'), tr('値'), tr('単位'), tr('備考')]);
     rows.forEach(rw => cCopy.push(rw));
   }
 
@@ -281,12 +289,12 @@
     $('tNu').classList.toggle('bad', nuBad);
     const g = TC.findGrade(t.gr);
     const u = U();
-    $('tTitle').textContent = `トルク表（${g.id}・${t.kind === 'M' ? '締付けトルク' + u.uT : '締付け軸力' + u.uF}）`;
+    $('tTitle').textContent = t.kind === 'M' ? tr('トルク表（{0}・締付けトルク{1}）', g.id, u.uT) : tr('トルク表（{0}・締付け軸力{1}）', g.id, u.uF);
     tCopy.length = 0;
-    if (nuBad) { $('tTable').innerHTML = '<div class="msg err">× 降伏点の利用率は0を超え100以下で入れてください。</div>'; return; }
+    if (nuBad) { $('tTable').innerHTML = `<div class="msg err">× ${esc(tr('降伏点の利用率は0を超え100以下で入れてください。'))}</div>`; return; }
     const list = TC.THREADS.filter(x => x.coarse === (t.series === 'coarse'));
-    const head = ['ねじ', ...MUS.map(m => `μ ${m.toFixed(2)}`)];
-    tCopy.push([`${g.id}・${t.kind === 'M' ? `締付けトルク [${u.uT}]` : `締付け軸力 [${u.uF}]`}・ν ${fmt(nu * 100, 0)}%・ボルト穴${['1級', '2級', '3級'][+t.hole]}`]);
+    const head = [tr('ねじ'), ...MUS.map(m => `μ ${m.toFixed(2)}`)];
+    tCopy.push([tr('{0}・{1}・ν {2}%・ボルト穴{3}', g.id, t.kind === 'M' ? tr('締付けトルク [{0}]', u.uT) : tr('締付け軸力 [{0}]', u.uF), fmt(nu * 100, 0), [tr('1級'), tr('2級'), tr('3級')][+t.hole])]);
     tCopy.push(head);
     const body = list.map(x => {
       const seat = TC.seatOf(x.d, +t.hole);
@@ -297,10 +305,10 @@
       });
       tCopy.push([x.id, ...vals.map(v => sig(v).replace(/,/g, ''))]);
       const cur = st.c.thr === x.id ? ' class="cur"' : '';
-      return `<tr data-thr="${esc(x.id)}"${cur}><th>${esc(x.id.replace('x', '×'))}${out ? '<small>範囲外</small>' : ''}</th>${vals.map(v => `<td${out ? ' class="na"' : ''}>${esc(sig(v))}</td>`).join('')}</tr>`;
+      return `<tr data-thr="${esc(x.id)}"${cur}><th>${esc(x.id.replace('x', '×'))}${out ? `<small>${esc(tr('範囲外'))}</small>` : ''}</th>${vals.map(v => `<td${out ? ' class="na"' : ''}>${esc(sig(v))}</td>`).join('')}</tr>`;
     }).join('');
     $('tTable').innerHTML = `<table class="tq"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>` +
-      (g.dMax ? `<p class="hint">「範囲外」は、${g.id}の規定（呼び径${g.dMax} mm以下）を超える径です。参考値として灰色で示しています。</p>` : '');
+      (g.dMax ? `<p class="hint">${esc(tr('「範囲外」は、{0}の規定（呼び径{1} mm以下）を超える径です。参考値として灰色で示しています。', g.id, g.dMax))}</p>` : '');
     $('tTable').querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('click', () => {
       st.c.thr = tr.dataset.thr; st.c.gr = t.gr; st.c.hole = t.hole; st.c.head = 'hex'; st.c.nu = t.nu; syncSeat();
       st.mode = 'calc'; fillInputs(); save(); render(); window.scrollTo(0, 0);
@@ -315,20 +323,20 @@
   }
 
   function copyRows(rows) {
-    if (!rows.length) { toast('先に正しい値を入れてください'); return; }
+    if (!rows.length) { toast(tr('先に正しい値を入れてください')); return; }
     const text = rows.map(r => r.join('\t')).join('\n');
-    const done = () => toast('コピーしました。Excelに貼り付けられます');
+    const done = () => toast(tr('コピーしました。Excelに貼り付けられます'));
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
     function fallback() {
       const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
       let ok = false; try { ok = document.execCommand('copy'); } catch (e) { }
-      ta.remove(); toast(ok ? 'コピーしました。Excelに貼り付けられます' : 'コピーできませんでした。表を選んでコピーしてください');
+      ta.remove(); toast(ok ? tr('コピーしました。Excelに貼り付けられます') : tr('コピーできませんでした。表を選んでコピーしてください'));
     }
   }
   $('cCopy').addEventListener('click', () => copyRows(cCopy));
   $('tCopy').addEventListener('click', () => copyRows(tCopy));
 
-  const THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: '表示：自動', light: '表示：ライト', dark: '表示：ダーク' }, THEME_KEY = 'qc-workbench-theme';
+  const THEMES = ['auto', 'light', 'dark'], THEME_LABEL = { auto: tr('表示：自動'), light: tr('表示：ライト'), dark: tr('表示：ダーク') }, THEME_KEY = 'qc-workbench-theme';
   const readTheme = () => { try { const t = localStorage.getItem(THEME_KEY); return THEMES.includes(t) ? t : 'auto'; } catch (e) { return 'auto'; } };
   let theme = readTheme();
   function applyTheme(t) {
@@ -355,7 +363,7 @@
       navigator.serviceWorker.register('sw.js').then(reg => {
         reg.addEventListener('updatefound', () => {
           const w = reg.installing; if (!w) return;
-          w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('新しい版を取り込みました。開き直すと反映されます'); });
+          w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast(tr('新しい版を取り込みました。開き直すと反映されます')); });
         });
       }).catch(() => { });
     });
