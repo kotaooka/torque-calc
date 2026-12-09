@@ -128,6 +128,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .sub { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .figure { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); overflow: hidden; }
 .figure svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+#cFig:empty, #cSplit:empty { box-sizing: content-box; }
+#cFig:empty { aspect-ratio: 600 / 320; }
+#cSplit:empty { aspect-ratio: 600 / 86; }
+@media (max-width: 547px), (min-width: 761px) and (max-width: 893px) { #cFig:empty { aspect-ratio: 420 / 300; } #cSplit:empty { aspect-ratio: 420 / 86; } }
 .figure .pick { cursor: pointer; }
 .figure .pick:hover rect.hit { fill: var(--accent-weak); }
 .kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -234,11 +238,11 @@ table.tq td.na { color: var(--muted); }
           <div class="field" id="cDf" hidden><label for="cD">Nominal diameter [mm]</label><input type="text" id="cD" inputmode="decimal"></div>
           <div class="field" id="cPf" hidden><label for="cP">Pitch [mm]</label><input type="text" id="cP" inputmode="decimal"></div>
           <div class="field wide" id="cRpf" hidden><label for="cRp">Minimum yield strength (0.2 % proof strength) [MPa]</label><input type="text" id="cRp" inputmode="decimal"></div>
-          <p class="hint wide" id="cGrNote" aria-live="polite"></p>
+          <p class="hint wide" id="cGrNote" aria-live="polite">8.8: 0.2 % proof strength Rp0.2 (640 up to 16 mm, 660 over 16 mm), minimum 640 MPa</p>
         </div>
         <p class="privacy">Your data and files never leave this device. Your inputs are saved on this device automatically.</p>
       </div>
-      <div class="sum" id="cSum" aria-live="polite"></div>
+      <div class="sum" id="cSum" aria-live="polite"><span class="lab">Recommended tightening torque</span><b>48.5<small> N·m</small></b><span class="sub">±5.0 %: 46.0–50.9; Clamp force 28.1–31.1 kN</span><a href="#cKpi" class="more">See full results</a></div>
       <div class="box">
         <h2>Bearing face and clearance hole</h2>
         <div class="fields">
@@ -256,7 +260,7 @@ table.tq td.na { color: var(--muted); }
         <div class="fields">
           <div class="field wide"><label for="cFr">Friction coefficient (thread and head)</label><select id="cFr" class="ui"></select></div>
           <div class="field wide"><span class="lab">Friction coefficient μ: min to max</span><div class="pair"><input type="text" id="cMu0" inputmode="decimal" aria-label="Minimum friction coefficient"><input type="text" id="cMu1" inputmode="decimal" aria-label="Maximum friction coefficient"></div></div>
-          <p class="hint wide" id="cFrNote"></p>
+          <p class="hint wide" id="cFrNote">Most manufacturers' torque tables use a single μ of about 0.12. If you know the friction range for your surface treatment and lubrication, choose a class or enter the values. The recommended torque is set by the minimum friction coefficient, so the lower the bottom of the range, the lower the recommended torque.</p>
           <div class="field"><label for="cNu">Yield utilization ν [%]</label><input type="text" id="cNu" inputmode="decimal"></div>
           <div class="field"><label for="cSc">Torque scatter [±%]</label><input type="text" id="cSc" inputmode="decimal"></div>
           <div class="field wide"><span class="lab">How to set the torque</span>
@@ -269,11 +273,11 @@ table.tq td.na { color: var(--muted); }
     <div class="col">
       <div class="box">
         <div class="row" style="justify-content:space-between">
-          <h2 id="cTitle">Recommended tightening torque</h2>
+          <h2 id="cTitle">Recommended tightening torque (M10, 8.8)</h2>
           <div class="seg" id="cUnit" role="group" aria-label="Units"><button type="button" data-v="Nm" aria-pressed="true">N·m, kN</button><button type="button" data-v="kgfcm" aria-pressed="false">kgf·cm</button><button type="button" data-v="kgfm" aria-pressed="false">kgf·m</button></div>
         </div>
-        <div class="kpi" id="cKpi"></div>
-        <div class="msgs" id="cMsgs"></div>
+        <div class="kpi" id="cKpi"><div class="main"><span>Recommended tightening torque</span><b>48.5<small> N·m</small></b><small>±5.0 %: 46.0–50.9</small></div><div class=""><span>Permissible assembly preload</span><b>29.6<small> kN</small></b><small>90 % of yield at μ 0.12</small></div><div class=""><span>Clamp force range</span><b>28.1–31.1<small> kN</small></b><small>Max ÷ min = 1.11</small></div><div class=""><span>Yield utilization</span><b>85.5–94.5<small> %</small></b><small>Equivalent stress at assembly ÷ yield strength</small></div><div class=""><span>Torque coefficient K</span><b>0.164–0.164</b><small>T = K·F·d of JIS B 1083</small></div><div class=""><span>Clamp force at yield</span><b>32.9<small> kN</small></b><small>At μ 0.12 (32.9 at μ 0.12)</small></div></div>
+        <div class="msgs" id="cMsgs"><div class="msg info">At minimum friction and the upper torque limit, the yield utilization is 94.5 %, slightly above the 90 % you set (the bolt does not yield). To stay within it, choose "Recommended torque as upper limit" in How to set the torque.</div></div>
       </div>
       <div class="box">
         <h2>Torque and clamp force</h2>
@@ -289,7 +293,7 @@ table.tq td.na { color: var(--muted); }
       </div>
       <div class="box">
         <h2>Results</h2>
-        <div class="scroll" id="cRes"></div>
+        <div class="scroll" id="cRes"><table class="res"><tbody><tr><th>Thread<small>Pitch 1.5 mm</small></th><td>M10</td></tr><tr><th>Property class<small>Yield strength 640 MPa</small></th><td>8.8</td></tr><tr><th>Pitch diameter d2</th><td>9.026<span class="u">mm</span></td></tr><tr><th>Stress area As<small>ISO 898-1</small></th><td>58.0<span class="u">mm²</span></td></tr><tr><th>Effective diameter for head friction DKm<small>(dw 14.63 + dh 11) ÷ 2</small></th><td>12.82<span class="u">mm</span></td></tr><tr><th>Friction coefficient μ<small>Thread = head</small></th><td>0.12–0.12</td></tr><tr><th>Yield utilization ν</th><td>90<span class="u">%</span></td></tr><tr><th>Recommended tightening torque MA<small>Torque that gives the permissible assembly preload at μ 0.12</small></th><td>48.46<span class="u">N·m</span></td></tr><tr><th>Specified torque<small>MA as target</small></th><td>48.46<span class="u">N·m</span></td></tr><tr><th>Torque range<small>±5.0%</small></th><td>46.04–50.89<span class="u">N·m</span></td></tr><tr><th>Permissible assembly preload FMzul</th><td>29.60<span class="u">kN</span></td></tr><tr><th>Clamp force range<small>Max ÷ min 1.11</small></th><td>28.12–31.08<span class="u">kN</span></td></tr><tr><th>Yield utilization</th><td>85.5–94.5<span class="u">%</span></td></tr><tr><th>Clamp force at yield<small>μ 0.12–0.12</small></th><td>32.89–32.89<span class="u">kN</span></td></tr><tr><th>Torque coefficient K<small>JIS B 1083</small></th><td>0.164–0.164</td></tr></tbody></table></div>
         <div class="row"><button class="btn" type="button" id="cCopy">Copy results (for Excel)</button></div>
       </div>
     </div>

@@ -45,7 +45,7 @@ docs/development.md    この文書
 - 解説は `docs/explanation.en.md` を `tools/build.py` が `i18n/explanation.en.html` に書き出し、`tools/make-en.js` が英語版に埋め込む。日本語の解説と見出し・表・箇条書きの数をそろえる（テストで確かめる）
 - 規格の書き方は DESIGN.md 6.5・6.8（`JIS B 1051 (ISO 898-1)`、`JIS B 1054-1 (ISO 3506-1:2009)`、`JIS B 1084 (ISO 16047)`、`JIS B 1083`・`JIS B 1001`・`JIS B 1180` は JIS だけ）
 - `node tests/test.js` が、訳の漏れ・使っていない訳・生成したファイルの食い違い・英語版に残った日本語・`{0}` の不一致・head（hreflang・og:locale・JSON-LD・title）を確かめる
-- 画面の動作は `node tools/check-en.js`（Playwright。`NODE_PATH` に playwright のある node_modules を指定）で確かめる。日本語版と英語版に同じ入力を入れて数値が一致すること、全部のねじ・強度区分・摩擦係数の選択肢・決め方・単位・トルク表の切り替え・不正な入力・ボタンの後で英語版に日本語が残らないこと、言語のリンク
+- 画面の動作は `node tools/check-en.js`（Playwright。`NODE_PATH` に playwright のある node_modules を指定）で確かめる。日本語版と英語版に同じ入力を入れて数値が一致すること、全部のねじ・強度区分・摩擦係数の選択肢・決め方・単位・トルク表の切り替え・不正な入力・ボタンの後で英語版に日本語が残らないこと、言語のリンク、最初の表示（下の「最初の表示」）が既定の入力の結果と同じこと、JS を 400 ms 遅らせても開いた直後の CLS が 0.1 以下のこと
 
 ## テスト
 
@@ -64,6 +64,7 @@ node tests/test.js    # 不一致があれば終了コード 1
 - **注意の出し方**：利用率が ν を超えて 100% 以下なら案内（`infos`）、100% を超えたら注意（`warns`）
 - **強度区分の径の上限**：9.8 は 16 mm 以下、ステンレスの -70・-80 は 24 mm 以下、-50 は 39 mm 以下（`dMax`）。超えると注意を出し、トルク表では灰色にします
 - **表示の単位**：`st.unit`（`Nm`・`kgfcm`・`kgfm`）。内部の値に `UNITS` の係数を掛けて表示するだけで、計算は SI のまま
+- **最初の表示**：公開中のページでは JS が約 0.5 秒遅れて届くので、後から中身が入ると画面がずれる（CLS）。`index.html` の `#cGrNote`・`#cFrNote`・`#cSum`・`#cTitle`・`#cKpi`・`#cMsgs`・`#cRes` には既定の入力（M10・8.8）の結果をそのまま書いておき、JS は同じ中身で置き換える。図（`#cFig`・`#cSplit`）は空のあいだ SVG の viewBox と同じ比の `aspect-ratio` で場所を取る（`drawCurve`・`drawSplit` が幅 480 px 未満で狭い図に切り替えるのに合わせ、`@media` で比を変える）。計算・既定の入力・結果の文を変えたら、この中身も書き直して `i18n/en.json` の訳をそろえる（`tools/check-en.js` が食い違いを見つける）
 - **スマホ用の要約**：`#cSum`。760 px 以下だけ表示し、ねじと強度区分の直下に推奨トルクと軸力の範囲を出します
 - **入力の保存**：localStorage のキー `torque-calc-inputs`。読み書きはすべて try/catch で囲み、保存できない環境でも動きます
 - **テーマ**：QC Workbench の全ツールで共通のキー `qc-workbench-theme`
