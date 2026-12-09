@@ -65,7 +65,7 @@ Only about a tenth of the applied torque becomes clamp force. The rest is lost t
 - **Recommended torque as target**: the same as the manufacturers' torque tables. When the torque scatters upward, the yield utilization goes slightly above ν (about 95 % instead of 90 % at ±5 %). The ν = 0.9 of VDI 2230 allows for an upward scatter of this size
 - **Recommended torque as upper limit**: lowers the target to MA ÷ (1 + scatter). Upward scatter does not exceed ν, but the lower limit of the clamp force also goes down
 
-For the torque scatter, enter the accuracy of the tightening tool (the permissible deviation of a torque wrench to JIS B 4650 / ISO 6789, or the process capability of a nutrunner).
+For the torque scatter, enter the accuracy of the tightening tool (the permissible deviation of a torque wrench to JIS B 4652 or ISO 6789-1, or the process capability of a nutrunner).
 
 ## Units
 
