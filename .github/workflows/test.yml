@@ -16,6 +16,6 @@ jobs:
       - name: 解説（docs/explanation.md・docs/explanation.en.md）の埋め込みが最新か
         run: python tools/build.py && git diff --exit-code index.html i18n/explanation.en.html
       - name: 英語版（en/index.html・js/i18n-en.js）が最新か
-        run: node tools/make-en.js && git diff --exit-code en/index.html js/i18n-en.js
+        run: node tools/make-en.js && git diff --exit-code en/index.html en/manifest.webmanifest js/i18n-en.js
       - name: 検算テスト
         run: node tests/test.js
