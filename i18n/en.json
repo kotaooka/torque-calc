@@ -1,4 +1,5 @@
 {
+  "ボルトのねじ・強度区分・摩擦係数から、VDI 2230 の方法で推奨締付けトルクと締付け軸力を求める": "Finds the recommended tightening torque and clamp force of a bolt from its thread, property class and friction coefficient with the VDI 2230 method",
   "ボルトのねじ・強度区分・摩擦係数から、VDI 2230の方法で推奨締付けトルクと締付け軸力を求める。摩擦とトルクのばらつきによる軸力の範囲、トルク表にも対応": "Finds the recommended tightening torque and clamp force of a bolt from its thread, property class and friction coefficient with the VDI 2230 method. Also gives the clamp force range from friction and torque scatter, and torque tables.",
   "ボルト締付けトルク計算ツール｜推奨トルク・軸力・トルク表": "Bolt Tightening Torque Calculator | VDI 2230, Torque Table",
   "締付けトルク計算機：トルクと軸力の関係を、摩擦が最小・最大の2本の線で示した図": "Bolt Tightening Torque Calculator: chart of torque versus clamp force, with one line for minimum and one for maximum friction",

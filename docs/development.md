@@ -15,6 +15,7 @@ js/torque.js           計算（ねじ・座面・ボルト穴の表、強度区
 js/app.js              画面処理（トルクと軸力の図、トルクの内訳、結果とトルク表、テーマ、入力の保存、Service Worker の登録）
 sw.js                  オフライン用のキャッシュ処理（Service Worker）
 manifest.webmanifest   アプリとして追加するための設定
+en/manifest.webmanifest 英語版をアプリとして追加するための設定。tools/make-en.js が manifest.webmanifest と i18n/en.json から作る（手で直さない）
 og.png / og-en.png     SNS 共有用の画像（tools/make_og.py で作る。英語は --en）
 README.en.md           英語の README
 icons/                 アプリアイコン（tools/make_icons.py で作る）
@@ -22,7 +23,7 @@ docs/explanation.md    「解説」タブの原稿
 docs/explanation.en.md 英語版の「Guide」タブの原稿（日本語の原稿と同じ構成）
 docs/screenshots/      README 用のスクリーンショット（tools/screenshots.py で撮る）
 tools/build.py         解説を index.html に埋め込み、英語の解説を i18n/explanation.en.html に書き出す
-tools/make-en.js       英語版（en/index.html と js/i18n-en.js）を作る
+tools/make-en.js       英語版（en/index.html・en/manifest.webmanifest・js/i18n-en.js）を作る
 tools/i18n-scan.js     JS の文字列を集める（英語版のテストが使う）
 tools/check-en.js      日本語版と英語版の画面を Playwright で比べる
 tests/test.js          検算テストと英語版のテスト

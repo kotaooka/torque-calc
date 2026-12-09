@@ -55,6 +55,7 @@ window.I18N_EN = {
   "ピッチ [mm]": "Pitch [mm]",
   "ピッチ{0} mm": "Pitch {0} mm",
   "ボルト": "Bolt",
+  "ボルトのねじ・強度区分・摩擦係数から、VDI 2230 の方法で推奨締付けトルクと締付け軸力を求める": "Finds the recommended tightening torque and clamp force of a bolt from its thread, property class and friction coefficient with the VDI 2230 method",
   "ボルトのねじ・強度区分・摩擦係数から、VDI 2230の方法で推奨締付けトルクと締付け軸力を求める。摩擦とトルクのばらつきによる軸力の範囲、トルク表にも対応": "Finds the recommended tightening torque and clamp force of a bolt from its thread, property class and friction coefficient with the VDI 2230 method. Also gives the clamp force range from friction and torque scatter, and torque tables.",
   "ボルト穴": "Clearance hole",
   "ボルト穴径dh [mm]": "Clearance hole diameter dh [mm]",

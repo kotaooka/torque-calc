@@ -1,4 +1,4 @@
-const VERSION = 'v1.2.1';
+const VERSION = 'v1.2.2';
 const APP_CACHE = `torque-calc-${VERSION}`;
 const FONT_CACHE = 'torque-calc-fonts';
 
@@ -12,6 +12,7 @@ const ASSETS = [
   './js/torque.js',
   './js/app.js',
   './manifest.webmanifest',
+  './en/manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
