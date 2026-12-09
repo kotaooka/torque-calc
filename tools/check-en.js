@@ -148,6 +148,29 @@ async function leftovers(page) {
   await check(mp, 'スマホ幅');
   await m.close();
 
+  const PRE = ['cGrNote', 'cFrNote', 'cSum', 'cTitle', 'cKpi', 'cMsgs', 'cRes'];
+  const grab = p => p.evaluate(ids => ids.map(i => document.getElementById(i).innerHTML.replace(/&nbsp;|\s/g, '')), PRE);
+  for (const lang of ['', 'en/']) {
+    const c0 = await browser.newContext({ javaScriptEnabled: false });
+    const p0 = await c0.newPage(); await p0.goto(base + lang); const html = await grab(p0); await c0.close();
+    const c1 = await browser.newContext({ serviceWorkers: 'block' });
+    const p1 = await c1.newPage(); await p1.goto(base + lang); await p1.waitForTimeout(50); const js = await grab(p1); await c1.close();
+    PRE.forEach((id, i) => { if (html[i] !== js[i]) problems.push(`最初の表示の #${id} が既定の入力の結果と違う（${lang || 'ja/'}）\n  HTML ${html[i].slice(0, 300)}\n  JS   ${js[i].slice(0, 300)}`); });
+  }
+  const clsLog = [];
+  for (const lang of ['', 'en/']) for (const width of [390, 1280]) {
+    const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 800 } });
+    const p = await c.newPage();
+    await p.route(/\/js\/[^/]*\.js$/, async r => { await new Promise(z => setTimeout(z, 400)); await r.continue(); });
+    await p.addInitScript(() => { window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+    await p.goto(base + lang, { waitUntil: 'networkidle' }); await p.waitForTimeout(500);
+    const cls = await p.evaluate(() => window.__cls);
+    clsLog.push(`${lang || 'ja/'}${width}px ${cls.toFixed(3)}`);
+    if (cls > 0.1) problems.push(`JS を 400 ms 遅らせると開いた直後に画面がずれる（${lang || 'ja/'} ${width}px、CLS ${cls.toFixed(3)}）`);
+    await c.close();
+  }
+  console.log('JS を 400 ms 遅らせたときの CLS：' + clsLog.join('、'));
+
   await browser.close();
   srv.close();
   errors.forEach(e => problems.push('コンソールのエラー ' + e));

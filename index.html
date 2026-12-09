@@ -127,6 +127,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .sub { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .figure { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); overflow: hidden; }
 .figure svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+#cFig:empty, #cSplit:empty { box-sizing: content-box; }
+#cFig:empty { aspect-ratio: 600 / 320; }
+#cSplit:empty { aspect-ratio: 600 / 86; }
+@media (max-width: 547px), (min-width: 761px) and (max-width: 893px) { #cFig:empty { aspect-ratio: 420 / 300; } #cSplit:empty { aspect-ratio: 420 / 86; } }
 .figure .pick { cursor: pointer; }
 .figure .pick:hover rect.hit { fill: var(--accent-weak); }
 .kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -233,11 +237,11 @@ table.tq td.na { color: var(--muted); }
           <div class="field" id="cDf" hidden><label for="cD">呼び径 [mm]</label><input type="text" id="cD" inputmode="decimal"></div>
           <div class="field" id="cPf" hidden><label for="cP">ピッチ [mm]</label><input type="text" id="cP" inputmode="decimal"></div>
           <div class="field wide" id="cRpf" hidden><label for="cRp">降伏点（0.2%耐力）の最小 [MPa]</label><input type="text" id="cRp" inputmode="decimal"></div>
-          <p class="hint wide" id="cGrNote" aria-live="polite"></p>
+          <p class="hint wide" id="cGrNote" aria-live="polite">8.8：0.2%耐力Rp0.2（16 mm以下640、超える660）の最小640 MPa</p>
         </div>
         <p class="privacy">入力したデータは、この端末の外に送りません。入力は自動でこの端末に保存します。</p>
       </div>
-      <div class="sum" id="cSum" aria-live="polite"></div>
+      <div class="sum" id="cSum" aria-live="polite"><span class="lab">推奨締付けトルク</span><b>48.5<small> N·m</small></b><span class="sub">±5.0%：46.0〜50.9・軸力28.1〜31.1 kN</span><a href="#cKpi" class="more">詳しい結果へ</a></div>
       <div class="box">
         <h2>座面とボルト穴</h2>
         <div class="fields">
@@ -255,7 +259,7 @@ table.tq td.na { color: var(--muted); }
         <div class="fields">
           <div class="field wide"><label for="cFr">摩擦係数（ねじ面・座面）</label><select id="cFr" class="ui"></select></div>
           <div class="field wide"><span class="lab">摩擦係数μ　最小 〜 最大</span><div class="pair"><input type="text" id="cMu0" inputmode="decimal" aria-label="摩擦係数の最小"><input type="text" id="cMu1" inputmode="decimal" aria-label="摩擦係数の最大"></div></div>
-          <p class="hint wide" id="cFrNote"></p>
+          <p class="hint wide" id="cFrNote">メーカーのトルク表の多くは、μを1つ（0.12前後）に決めて計算しています。表面処理と潤滑で摩擦係数の範囲が分かっているときは、区分を選ぶか直接入れてください。推奨トルクは摩擦係数の最小で決まるので、範囲の下限を下げるほど推奨トルクも下がります。</p>
           <div class="field"><label for="cNu">降伏点の利用率ν [%]</label><input type="text" id="cNu" inputmode="decimal"></div>
           <div class="field"><label for="cSc">トルクのばらつき [±%]</label><input type="text" id="cSc" inputmode="decimal"></div>
           <div class="field wide"><span class="lab">締付けトルクの決め方</span>
@@ -268,11 +272,11 @@ table.tq td.na { color: var(--muted); }
     <div class="col">
       <div class="box">
         <div class="row" style="justify-content:space-between">
-          <h2 id="cTitle">推奨締付けトルク</h2>
+          <h2 id="cTitle">推奨締付けトルク（M10・8.8）</h2>
           <div class="seg" id="cUnit" role="group" aria-label="単位"><button type="button" data-v="Nm" aria-pressed="true">N·m・kN</button><button type="button" data-v="kgfcm" aria-pressed="false">kgf·cm</button><button type="button" data-v="kgfm" aria-pressed="false">kgf·m</button></div>
         </div>
-        <div class="kpi" id="cKpi"></div>
-        <div class="msgs" id="cMsgs"></div>
+        <div class="kpi" id="cKpi"><div class="main"><span>推奨締付けトルク</span><b>48.5<small> N·m</small></b><small>±5.0%：46.0〜50.9</small></div><div class=""><span>許容締付け軸力</span><b>29.6<small> kN</small></b><small>μ 0.12で降伏点の90%</small></div><div class=""><span>軸力の範囲</span><b>28.1〜31.1<small> kN</small></b><small>最大 ÷ 最小 = 1.11</small></div><div class=""><span>降伏点の利用率</span><b>85.5〜94.5<small> %</small></b><small>締付け時の相当応力 ÷ 降伏点</small></div><div class=""><span>トルク係数K</span><b>0.164〜0.164</b><small>JIS B 1083のT = K·F·d</small></div><div class=""><span>降伏する軸力</span><b>32.9<small> kN</small></b><small>μ 0.12のとき（μ 0.12は32.9）</small></div></div>
+        <div class="msgs" id="cMsgs"><div class="msg info">摩擦が最小でトルクが上限のとき、降伏点の利用率は94.5%で、設定した90%を少し超えます（降伏はしません）。超えたくないときは、締付けトルクの決め方で「上限を推奨トルクに」を選んでください。</div></div>
       </div>
       <div class="box">
         <h2>トルクと軸力</h2>
@@ -288,7 +292,7 @@ table.tq td.na { color: var(--muted); }
       </div>
       <div class="box">
         <h2>結果</h2>
-        <div class="scroll" id="cRes"></div>
+        <div class="scroll" id="cRes"><table class="res"><tbody><tr><th>ねじ<small>ピッチ1.5 mm</small></th><td>M10</td></tr><tr><th>強度区分<small>降伏点640 MPa</small></th><td>8.8</td></tr><tr><th>有効径d2</th><td>9.026<span class="u">mm</span></td></tr><tr><th>応力断面積As<small>ISO 898-1</small></th><td>58.0<span class="u">mm²</span></td></tr><tr><th>座面の摩擦の有効径DKm<small>(dw 14.63 + dh 11) ÷ 2</small></th><td>12.82<span class="u">mm</span></td></tr><tr><th>摩擦係数μ<small>ねじ面 = 座面</small></th><td>0.12〜0.12</td></tr><tr><th>降伏点の利用率ν</th><td>90<span class="u">%</span></td></tr><tr><th>推奨締付けトルクMA<small>μ 0.12で許容締付け軸力になるトルク</small></th><td>48.46<span class="u">N·m</span></td></tr><tr><th>指示するトルク<small>MAを狙い値</small></th><td>48.46<span class="u">N·m</span></td></tr><tr><th>トルクの範囲<small>±5.0%</small></th><td>46.04〜50.89<span class="u">N·m</span></td></tr><tr><th>許容締付け軸力FMzul</th><td>29.60<span class="u">kN</span></td></tr><tr><th>軸力の範囲<small>最大 ÷ 最小1.11</small></th><td>28.12〜31.08<span class="u">kN</span></td></tr><tr><th>降伏点の利用率</th><td>85.5〜94.5<span class="u">%</span></td></tr><tr><th>降伏する軸力<small>μ 0.12〜0.12</small></th><td>32.89〜32.89<span class="u">kN</span></td></tr><tr><th>トルク係数K<small>JIS B 1083</small></th><td>0.164〜0.164</td></tr></tbody></table></div>
         <div class="row"><button class="btn" type="button" id="cCopy">結果をコピー（Excel用）</button></div>
       </div>
     </div>
