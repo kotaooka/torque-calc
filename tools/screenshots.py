@@ -49,6 +49,8 @@ def open_page(b, path='index.html', **ctx):
     pg.goto(URL + path); pg.wait_for_load_state('networkidle')
     pg.evaluate("localStorage.removeItem('torque-calc-inputs')"); pg.reload(); pg.wait_for_load_state('networkidle')
     ok = pg.evaluate("""async (s) => { await document.fonts.ready;
+        await document.fonts.load("15px 'BIZ UDPGothic'", s);
+        await document.fonts.load("15px 'IBM Plex Mono'", "48.5");
         return [document.fonts.check("15px 'BIZ UDPGothic'", s), document.fonts.check("15px 'IBM Plex Mono'", "48.5")]; }""", 'Torque' if path.startswith('en/') else '締付け')
     assert all(ok), f'フォント未読込: {ok}'
     pg.wait_for_timeout(300)
