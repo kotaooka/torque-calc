@@ -1,6 +1,6 @@
 {
   "name": "Bolt Tightening Torque Calculator",
-  "short_name": "Tightening torque",
+  "short_name": "Torque",
   "description": "Finds the recommended tightening torque and clamp force of a bolt from its thread, property class and friction coefficient with the VDI 2230 method",
   "lang": "en",
   "id": "./",
